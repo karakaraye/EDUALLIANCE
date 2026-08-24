@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 
+import { round2 } from '@/utils/payroll-utils';
+
 export default function PrintPayrollPage() {
     const params = useParams();
     const id = params.id as string;
@@ -148,7 +150,7 @@ export default function PrintPayrollPage() {
             {employees.map((emp, idx) => {
                 const allowObj = emp.allowancesList || {};
                 const allowancesArr = Object.entries(allowObj).filter(([, val]) => Number(val) > 0);
-                const totalAllowances = allowancesArr.reduce((sum, [,v]) => sum + Number(v), 0);
+                const totalAllowances = round2(allowancesArr.reduce((sum, [,v]) => sum + Number(v), 0));
                 
                 return (
                     <div key={idx} className="print-break mb-16 pb-16 border-b-2 border-dashed border-gray-300 print:mb-0 print:pb-0 print:border-none">

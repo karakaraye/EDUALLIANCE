@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { PayrollEntryForm } from '@/components/forms/PayrollEntryForm';
+import { round2 } from '@/utils/payroll-utils';
 
 export default function RunPayrollPage() {
     const router = useRouter();
@@ -31,7 +32,7 @@ export default function RunPayrollPage() {
     }, []);
 
     const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount);
+        return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -116,13 +117,13 @@ export default function RunPayrollPage() {
         }
     };
 
-    const totalBasic = employees.reduce((sum, emp) => sum + Number(emp.baseSalary), 0);
-    const totalAllowances = employees.reduce((sum, emp) => {
+    const totalBasic = round2(employees.reduce((sum: number, emp: any) => sum + Number(emp.baseSalary || 0), 0));
+    const totalAllowances = round2(Number(employees.reduce((sum: number, emp: any) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return sum + Object.values(emp.allowancesList || {}).reduce((a: any, b: any) => Number(a) + Number(b), 0);
-    }, 0);
-    const totalDeductions = employees.reduce((sum, emp) => sum + emp.breakdown.totalDeductions, 0);
-    const totalNet = employees.reduce((sum, emp) => sum + emp.breakdown.net, 0);
+        return sum + Number(Object.values(emp.allowancesList || {}).reduce((a: any, b: any) => Number(a) + Number(b), 0));
+    }, 0)));
+    const totalDeductions = round2(employees.reduce((sum, emp) => sum + Number(emp.breakdown.totalDeductions), 0));
+    const totalNet = round2(employees.reduce((sum, emp) => sum + Number(emp.breakdown.net), 0));
 
     if (!isMounted) return null;
 

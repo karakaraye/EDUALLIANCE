@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { InvestorModal } from '@/components/forms/InvestorModal';
 import { InvestorRepaymentsModal } from '@/components/forms/InvestorRepaymentsModal';
+import { CloseInvestmentModal } from '@/components/forms/CloseInvestmentModal';
 
 export default function InvestorsPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -13,6 +14,8 @@ export default function InvestorsPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isRepaymentModalOpen, setIsRepaymentModalOpen] = useState(false);
     const [investorToEdit, setInvestorToEdit] = useState<any>(null);
+    const [investorToClose, setInvestorToClose] = useState<any>(null);
+    const [viewRefundInvestor, setViewRefundInvestor] = useState<any>(null);
     const [userRole, setUserRole] = useState<string | null>(null);
 
     const fetchInvestors = () => {
@@ -49,12 +52,78 @@ export default function InvestorsPage() {
         return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount);
     };
 
-    const totalInvested = investors.reduce((sum, inv) => sum + Number(inv.amountInvested), 0);
-    const totalExpectedReturn = investors.reduce((sum, inv) => sum + Number(inv.amountInvested) + (12 * Number(inv.amountInvested) * (Number(inv.interestRate) / 100)), 0);
+    const activeInvestors = investors.filter(inv => inv.status !== 'CLOSED');
+    const closedInvestors = investors.filter(inv => inv.status === 'CLOSED');
+
+    const totalActiveInvested = activeInvestors.reduce((sum, inv) => sum + Number(inv.amountInvested), 0);
+    const totalRefunded = closedInvestors.reduce((sum, inv) => sum + Number(inv.refundedAmount || inv.amountInvested || 0), 0);
+    const totalExpectedReturn = activeInvestors.reduce((sum, inv) => sum + Number(inv.amountInvested) + (12 * Number(inv.amountInvested) * (Number(inv.interestRate) / 100)), 0);
 
     return (
         <DashboardLayout>
             <div className="flex flex-col gap-8 relative">
+
+                {/* Refund View Modal for Closed Investments */}
+                {viewRefundInvestor && (
+                    <div 
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+                        onClick={() => setViewRefundInvestor(null)}
+                    >
+                        <div 
+                            className="bg-panel border border-border-subtle w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+                            onClick={e => e.stopPropagation()}
+                        >
+                            <div className="p-6 border-b border-border-subtle bg-main/40 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-amber-400">check_circle</span>
+                                    <h3 className="text-lg font-black text-strong">Investment Closure Details</h3>
+                                </div>
+                                <button onClick={() => setViewRefundInvestor(null)} className="text-slate-500 hover:text-strong transition-colors p-1 rounded-lg">
+                                    <span className="material-symbols-outlined text-[20px]">close</span>
+                                </button>
+                            </div>
+                            <div className="p-6 flex flex-col gap-4">
+                                <div className="p-4 bg-main/30 border border-border-subtle rounded-xl flex justify-between items-center">
+                                    <div>
+                                        <span className="text-xs text-slate-500 font-bold uppercase block mb-1">Investor</span>
+                                        <span className="text-base font-bold text-strong">{viewRefundInvestor.name} ({viewRefundInvestor.displayId})</span>
+                                    </div>
+                                    <span className="px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-bold uppercase tracking-widest">
+                                        CLOSED
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Original Capital</span>
+                                        <span className="text-sm font-bold text-strong">{formatCurrency(Number(viewRefundInvestor.amountInvested))}</span>
+                                    </div>
+                                    <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                                        <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block mb-1">Total Money Refunded</span>
+                                        <span className="text-base font-black text-amber-400">{formatCurrency(Number(viewRefundInvestor.refundedAmount || viewRefundInvestor.amountInvested))}</span>
+                                    </div>
+                                </div>
+
+                                <div className="p-4 bg-main/20 border border-border-subtle rounded-xl flex flex-col gap-1">
+                                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Refund / Settlement Date</span>
+                                    <span className="text-xs font-bold text-slate-300">{viewRefundInvestor.refundDate || 'N/A'}</span>
+                                </div>
+
+                                {viewRefundInvestor.closureNotes && (
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl flex flex-col gap-1">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Closure Notes</span>
+                                        <p className="text-xs text-slate-300 leading-relaxed">{viewRefundInvestor.closureNotes}</p>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="p-4 border-t border-border-subtle bg-main/40 flex justify-end">
+                                <button onClick={() => setViewRefundInvestor(null)} className="px-5 py-2 rounded-xl bg-surface hover:bg-white/5 text-slate-300 text-xs font-bold transition-all">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <InvestorModal
                     isOpen={isModalOpen || !!investorToEdit}
@@ -69,6 +138,13 @@ export default function InvestorsPage() {
                     investors={investors}
                 />
 
+                <CloseInvestmentModal
+                    isOpen={!!investorToClose}
+                    onClose={() => setInvestorToClose(null)}
+                    onSuccess={fetchInvestors}
+                    investor={investorToClose}
+                />
+
                 {/* Header */}
                 <div className="flex items-center justify-between">
                     <div>
@@ -78,7 +154,7 @@ export default function InvestorsPage() {
                             <span>Funding</span>
                         </div>
                         <h1 className="text-3xl font-black text-strong tracking-tight">Investor Roster</h1>
-                        <p className="text-slate-500 text-sm mt-1">Manage external capital providers, track total funds injected, and compute expected returns.</p>
+                        <p className="text-slate-500 text-sm mt-1">Manage external capital providers, track active capital, process refunds, and close investments.</p>
                     </div>
                     <div className="flex gap-3">
                         <button
@@ -97,24 +173,30 @@ export default function InvestorsPage() {
                 </div>
 
                 {/* KPIs */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="bg-panel border border-border-subtle rounded-2xl p-6 relative overflow-hidden">
-                        <span className="text-[10px] font-black text-brand-teal uppercase tracking-widest block mb-2">Total Funds Raised</span>
+                        <span className="text-[10px] font-black text-brand-teal uppercase tracking-widest block mb-2">Active Capital</span>
                         <div className="flex items-baseline gap-2">
-                            <h3 className="text-3xl font-black text-strong">{loading ? '...' : formatCurrency(totalInvested)}</h3>
+                            <h3 className="text-2xl font-black text-strong">{loading ? '...' : formatCurrency(totalActiveInvested)}</h3>
                         </div>
                     </div>
                     <div className="bg-panel border border-border-subtle rounded-2xl p-6 relative overflow-hidden">
                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">Active Investors</span>
                         <div className="flex items-baseline gap-2">
-                            <h3 className="text-3xl font-black text-strong">{loading ? '...' : investors.length}</h3>
+                            <h3 className="text-2xl font-black text-strong">{loading ? '...' : activeInvestors.length}</h3>
                             <span className="text-[10px] font-bold text-slate-500">Entities</span>
+                        </div>
+                    </div>
+                    <div className="bg-panel border border-border-subtle rounded-2xl p-6 relative overflow-hidden">
+                        <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest block mb-2">Total Refunded & Closed</span>
+                        <div className="flex items-baseline gap-2">
+                            <h3 className="text-2xl font-black text-amber-400">{loading ? '...' : formatCurrency(totalRefunded)}</h3>
                         </div>
                     </div>
                     <div className="bg-panel border border-border-subtle rounded-2xl p-6 relative overflow-hidden">
                         <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-2">Proj. Interest Payouts</span>
                         <div className="flex items-baseline gap-2">
-                            <h3 className="text-3xl font-black text-strong">{loading ? '...' : formatCurrency(totalExpectedReturn)}</h3>
+                            <h3 className="text-2xl font-black text-strong">{loading ? '...' : formatCurrency(totalExpectedReturn)}</h3>
                         </div>
                     </div>
                 </div>
@@ -171,13 +253,17 @@ export default function InvestorsPage() {
                                                 </td>
                                                 <td className="px-6 py-4 text-xs text-slate-500">{inv.dateInvested}</td>
                                                 <td className="px-6 py-4">
-                                                    <span className={`px-2 py-1 rounded-sm text-[10px] font-bold uppercase tracking-widest border bg-primary/10 text-primary border-primary/20`}>
+                                                    <span className={`px-2 py-1 rounded-sm text-[10px] font-bold uppercase tracking-widest border ${
+                                                        inv.status === 'CLOSED' 
+                                                            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' 
+                                                            : 'bg-primary/10 text-primary border-primary/20'
+                                                    }`}>
                                                         {inv.status}
                                                     </span>
                                                 </td>
                                                 <td className="px-6 py-4 text-right">
                                                     {userRole === 'ADMIN' && (
-                                                        <div className="flex justify-end items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <div className="flex justify-end items-center gap-2">
                                                             <Link 
                                                                 href={`/investors/${inv.id}/certificate`}
                                                                 className="size-8 rounded bg-teal-500/10 text-teal-500 hover:bg-teal-500/20 flex items-center justify-center transition-colors"
@@ -186,6 +272,23 @@ export default function InvestorsPage() {
                                                             >
                                                                 <span className="material-symbols-outlined text-[16px]">verified</span>
                                                             </Link>
+                                                            {inv.status !== 'CLOSED' ? (
+                                                                <button 
+                                                                    onClick={(e) => { e.stopPropagation(); setInvestorToClose(inv); }}
+                                                                    className="size-8 rounded bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 flex items-center justify-center transition-colors"
+                                                                    title="Refund & Close Investment"
+                                                                >
+                                                                    <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
+                                                                </button>
+                                                            ) : (
+                                                                <button 
+                                                                    onClick={(e) => { e.stopPropagation(); setViewRefundInvestor(inv); }}
+                                                                    className="size-8 rounded bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 flex items-center justify-center transition-colors"
+                                                                    title="View Refund Details"
+                                                                >
+                                                                    <span className="material-symbols-outlined text-[16px]">info</span>
+                                                                </button>
+                                                            )}
                                                             <button 
                                                                 onClick={(e) => { e.stopPropagation(); setInvestorToEdit(inv); }}
                                                                 className="size-8 rounded bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 flex items-center justify-center transition-colors"
@@ -215,3 +318,4 @@ export default function InvestorsPage() {
         </DashboardLayout>
     );
 }
+

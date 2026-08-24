@@ -252,6 +252,7 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                 <Input
                     label="Basic Salary (₦)"
                     type="number"
+                    step="any"
                     value={baseSalary}
                     onChange={(e) => setBaseSalary(e.target.value)}
                     required
@@ -262,30 +263,35 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                     <Input
                         label="Housing Allowance (₦)"
                         type="number"
+                        step="any"
                         value={allowances.housing || ''}
                         onChange={(e) => handleAllowanceChange('housing', e.target.value)}
                     />
                     <Input
                         label="Transport Allowance (₦)"
                         type="number"
+                        step="any"
                         value={allowances.transport || ''}
                         onChange={(e) => handleAllowanceChange('transport', e.target.value)}
                     />
                     <Input
                         label="Lunch Allowance (₦)"
                         type="number"
+                        step="any"
                         value={allowances.lunch || ''}
                         onChange={(e) => handleAllowanceChange('lunch', e.target.value)}
                     />
                     <Input
                         label="Wardrobe Allowance (₦)"
                         type="number"
+                        step="any"
                         value={allowances.wardrobe || ''}
                         onChange={(e) => handleAllowanceChange('wardrobe', e.target.value)}
                     />
                     <Input
                         label="Education Allowance (₦)"
                         type="number"
+                        step="any"
                         value={allowances.education || ''}
                         onChange={(e) => handleAllowanceChange('education', e.target.value)}
                     />
@@ -296,6 +302,7 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                     <Input
                         label="P.A.Y.E ₦"
                         type="number"
+                        step="any"
                         value={payeAmount}
                         onChange={(e) => setPayeAmount(e.target.value)}
                         required
@@ -336,33 +343,33 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                 <div className="breakdown-section animate-in fade-in slide-in-from-bottom-2 duration-300">
                     <div className="breakdown-item">
                         <span>Basic Salary</span>
-                        <span>₦{Number(baseSalary).toLocaleString()}</span>
+                        <span>₦{Number(baseSalary).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     <div className="breakdown-item text-brand-teal">
                         <span>Total Allowances</span>
-                        <span>+₦{(breakdown.gross - Number(baseSalary)).toLocaleString()}</span>
+                        <span>+₦{(breakdown.gross - Number(baseSalary)).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     <div className="breakdown-item">
                         <span className="font-bold">Gross Pay</span>
-                        <span className="font-bold">₦{breakdown.gross.toLocaleString()}</span>
+                        <span className="font-bold">₦{breakdown.gross.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     
                     <div className="mt-4 mb-2">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Deductions (-₦{breakdown.totalDeductions.toLocaleString()})</span>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Total Deductions (-₦{breakdown.totalDeductions.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</span>
                     </div>
                     
                     <div className="breakdown-item deduction">
                         <span>Pension</span>
-                        <span>-₦{breakdown.pension.toLocaleString()}</span>
+                        <span>-₦{breakdown.pension.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     <div className="breakdown-item deduction">
                         <span>P.A.Y.E</span>
-                        <span>-₦{breakdown.paye.toLocaleString()}</span>
+                        <span>-₦{breakdown.paye.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     
                     <div className="breakdown-item total text-xl">
                         <span>Net Take-home</span>
-                        <span>₦{breakdown.net.toLocaleString()}</span>
+                        <span>₦{breakdown.net.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     </div>
                     
                     <Button variant="secondary" fullWidth className="mt-4" onClick={handleSave}>

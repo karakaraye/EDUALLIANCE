@@ -1,5 +1,6 @@
 /**
  * Logic for salary calculations including exact allowance and deduction figures inputted by the user.
+ * Preserves 2-decimal financial precision (kobo/cents) across all calculations.
  */
 
 export interface SalaryBreakdown {
@@ -9,6 +10,10 @@ export interface SalaryBreakdown {
     totalDeductions: number;
     net: number;
 }
+
+export const round2 = (num: number): number => {
+    return Math.round((num + Number.EPSILON) * 100) / 100;
+};
 
 export const calculatePayroll = (
     baseSalary: number, 
@@ -22,17 +27,17 @@ export const calculatePayroll = (
     const wardrobe = Number(allowances.wardrobe) || 0;
     const education = Number(allowances.education) || 0;
 
-    const totalAllowances = housing + transport + lunch + wardrobe + education;
-    const gross = baseSalary + totalAllowances;
+    const totalAllowances = round2(housing + transport + lunch + wardrobe + education);
+    const gross = round2(baseSalary + totalAllowances);
     
-    // Pension = 8% of (Basic + Transport + Housing)
-    const pension = Math.round(0.08 * (baseSalary + transport + housing));
+    // Pension = 8% of (Basic + Transport + Housing) with exact 2-decimal precision
+    const pension = round2(0.08 * (baseSalary + transport + housing));
     
-    // PAYE is now manual flat figure
-    const paye = Math.round(payeAmount);
+    // PAYE manual flat figure with exact 2-decimal precision
+    const paye = round2(payeAmount);
 
-    const totalDeductions = pension + paye;
-    const net = gross - totalDeductions;
+    const totalDeductions = round2(pension + paye);
+    const net = round2(gross - totalDeductions);
 
     return {
         gross,

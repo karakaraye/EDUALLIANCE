@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { memoryPayrollStore, isRealDatabaseConfigured } from '@/lib/store';
+import { round2 } from '@/utils/payroll-utils';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -92,14 +93,14 @@ export async function POST(req: NextRequest) {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const salaryData = employees.map((emp: any) => {
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    const allowancesTotal = Object.values(emp.allowancesList || {}).reduce((a: any, b: any) => Number(a) + Number(b), 0);
+                    const allowancesTotal = round2(Number(Object.values(emp.allowancesList || {}).reduce((a: any, b: any) => Number(a) + Number(b), 0)));
                     return {
                         employeeId: String(emp.employeeId),
-                        basicSalary: Number(emp.baseSalary) || 0,
-                        allowances: Number(allowancesTotal) || 0,
-                        grossAmount: Number(emp.breakdown?.gross) || 0,
-                        deductions: Number(emp.breakdown?.totalDeductions) || 0,
-                        netAmount: Number(emp.breakdown?.net) || 0,
+                        basicSalary: round2(Number(emp.baseSalary) || 0),
+                        allowances: round2(Number(allowancesTotal) || 0),
+                        grossAmount: round2(Number(emp.breakdown?.gross) || 0),
+                        deductions: round2(Number(emp.breakdown?.totalDeductions) || 0),
+                        netAmount: round2(Number(emp.breakdown?.net) || 0),
                         status: 'PENDING' as const
                     };
                 });
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
                 });
 
                 // 4. Log Expense entry
-                const totalNet = salaryData.reduce((sum, s) => sum + s.netAmount, 0);
+                const totalNet = round2(salaryData.reduce((sum, s) => sum + s.netAmount, 0));
                 const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
                 
                 let adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
@@ -147,7 +148,7 @@ export async function POST(req: NextRequest) {
         // In-Memory Store Fallback
         const periodId = `pay-${Date.now()}`;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const totalNet = employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0);
+        const totalNet = round2(employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0));
         const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
         const newRun = {

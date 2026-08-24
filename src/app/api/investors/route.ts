@@ -29,6 +29,9 @@ export async function GET() {
             dateInvested: new Date(inv.dateInvested).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
             rawDate: inv.dateInvested,
             status: inv.status,
+            refundedAmount: inv.refundedAmount || null,
+            refundDate: inv.refundDate ? new Date(inv.refundDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null,
+            closureNotes: inv.closureNotes || null,
             payouts: [],
             totalPaid: 0
         }));
@@ -127,7 +130,7 @@ export async function PUT(req: NextRequest) {
         }
 
         // Memory Fallback
-        const inv = memoryInvestorsStore.find(i => i.id === id);
+        const inv = memoryInvestorsStore.find(i => i.id === id || i.displayId === id || (i.id && String(i.id).toLowerCase() === String(id).toLowerCase()));
         if (inv) {
             if (name) inv.name = String(name);
             if (amountInvested !== undefined) inv.amountInvested = Number(amountInvested);

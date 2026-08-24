@@ -137,6 +137,9 @@ model Investor {
   tenorMonths     Int      @default(12)
   dateInvested    DateTime
   status          String   @default("ACTIVE")
+  refundedAmount  Float?
+  refundDate      DateTime?
+  closureNotes    String?
   createdAt       DateTime @default(now())
 }
 
