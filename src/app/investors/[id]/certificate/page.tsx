@@ -150,6 +150,12 @@ export default function InvestmentCertificatePage() {
                         <span className="font-bold text-slate-600">Phone Number (s):</span>
                         <span className="text-black border-b border-dotted border-slate-300 pb-1">{investor.phone || 'Not Provided'}</span>
                     </div>
+                    <div className="grid grid-cols-[200px_1fr] gap-4">
+                        <span className="font-bold text-slate-600">Bank Details:</span>
+                        <span className="text-black border-b border-dotted border-slate-300 pb-1">
+                            {investor.bankName || investor.accountNumber ? `${investor.bankName || 'Bank N/A'} - ${investor.accountNumber || 'Acc N/A'}` : 'Not Provided'}
+                        </span>
+                    </div>
                     
                     <div className="pt-8 space-y-5">
                         <div className="grid grid-cols-[200px_1fr] gap-4">

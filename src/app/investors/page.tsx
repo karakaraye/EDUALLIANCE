@@ -16,6 +16,7 @@ export default function InvestorsPage() {
     const [investorToEdit, setInvestorToEdit] = useState<any>(null);
     const [investorToClose, setInvestorToClose] = useState<any>(null);
     const [viewRefundInvestor, setViewRefundInvestor] = useState<any>(null);
+    const [viewDetailsInvestor, setViewDetailsInvestor] = useState<any>(null);
     const [userRole, setUserRole] = useState<string | null>(null);
 
     const fetchInvestors = () => {
@@ -63,6 +64,120 @@ export default function InvestorsPage() {
         <DashboardLayout>
             <div className="flex flex-col gap-8 relative">
 
+                {/* Investor Full Details View Modal */}
+                {viewDetailsInvestor && (
+                    <div 
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+                        onClick={() => setViewDetailsInvestor(null)}
+                    >
+                        <div 
+                            className="bg-panel border border-border-subtle w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] my-auto"
+                            onClick={e => e.stopPropagation()}
+                        >
+                            <div className="p-6 border-b border-border-subtle bg-main/40 flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-brand-teal">account_balance</span>
+                                    <h3 className="text-lg font-black text-strong">Investor Profile & Details</h3>
+                                </div>
+                                <button onClick={() => setViewDetailsInvestor(null)} className="text-slate-500 hover:text-strong transition-colors p-1 rounded-lg">
+                                    <span className="material-symbols-outlined text-[20px]">close</span>
+                                </button>
+                            </div>
+
+                            <div className="p-6 flex flex-col gap-4 overflow-y-auto custom-scrollbar">
+                                <div className="p-4 bg-main/30 border border-border-subtle rounded-xl flex justify-between items-center">
+                                    <div>
+                                        <span className="text-xs text-slate-500 font-bold uppercase block mb-1">Investor Name</span>
+                                        <span className="text-lg font-black text-strong">{viewDetailsInvestor.name}</span>
+                                        <span className="text-xs font-mono text-slate-400 block mt-0.5">{viewDetailsInvestor.displayId}</span>
+                                    </div>
+                                    <span className={`px-2.5 py-1 rounded text-xs font-bold uppercase tracking-widest border ${
+                                        viewDetailsInvestor.status === 'CLOSED'
+                                            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                            : 'bg-primary/10 text-primary border-primary/20'
+                                    }`}>
+                                        {viewDetailsInvestor.status}
+                                    </span>
+                                </div>
+
+                                {/* Bank Account Information Card */}
+                                <div className="p-4 bg-brand-teal/10 border border-brand-teal/20 rounded-xl flex flex-col gap-3">
+                                    <div className="flex items-center gap-2 text-brand-teal text-xs font-black uppercase tracking-wider">
+                                        <span className="material-symbols-outlined text-[18px]">account_balance</span>
+                                        Bank Account Details
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">Bank Name</span>
+                                            <span className="text-sm font-bold text-strong">{viewDetailsInvestor.bankName || 'Not Provided'}</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">Account Number</span>
+                                            <span className="text-sm font-mono font-bold text-brand-teal">{viewDetailsInvestor.accountNumber || 'Not Provided'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Financial Details */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Capital Invested</span>
+                                        <span className="text-base font-black text-strong">{formatCurrency(Number(viewDetailsInvestor.amountInvested))}</span>
+                                    </div>
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Expected Return</span>
+                                        <span className="text-base font-black text-brand-teal">
+                                            {formatCurrency(Number(viewDetailsInvestor.amountInvested) + (12 * Number(viewDetailsInvestor.amountInvested) * (Number(viewDetailsInvestor.interestRate) / 100)))}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Interest Rate</span>
+                                        <span className="text-sm font-bold text-strong">{viewDetailsInvestor.interestRate}% monthly</span>
+                                    </div>
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Tenor</span>
+                                        <span className="text-sm font-bold text-strong">{viewDetailsInvestor.tenorMonths || 12} Months</span>
+                                    </div>
+                                </div>
+
+                                {/* Contact Details */}
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Phone Number</span>
+                                        <span className="text-xs font-bold text-slate-300">{viewDetailsInvestor.phone || 'Not Provided'}</span>
+                                    </div>
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Date Invested</span>
+                                        <span className="text-xs font-bold text-slate-300">{viewDetailsInvestor.dateInvested}</span>
+                                    </div>
+                                </div>
+
+                                {viewDetailsInvestor.address && (
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl flex flex-col gap-1">
+                                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Investor Address</span>
+                                        <span className="text-xs text-slate-300">{viewDetailsInvestor.address}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="p-4 border-t border-border-subtle bg-main/40 flex justify-between items-center">
+                                <Link 
+                                    href={`/investors/${viewDetailsInvestor.id}/certificate`}
+                                    className="px-4 py-2 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 text-xs font-bold transition-all flex items-center gap-1.5"
+                                >
+                                    <span className="material-symbols-outlined text-[16px]">verified</span> View Certificate
+                                </Link>
+                                <button onClick={() => setViewDetailsInvestor(null)} className="px-5 py-2 rounded-xl bg-surface hover:bg-white/5 text-slate-300 text-xs font-bold transition-all">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Refund View Modal for Closed Investments */}
                 {viewRefundInvestor && (
                     <div 
@@ -92,6 +207,20 @@ export default function InvestorsPage() {
                                         CLOSED
                                     </span>
                                 </div>
+
+                                {/* Bank Account details in closed view */}
+                                {(viewRefundInvestor.bankName || viewRefundInvestor.accountNumber) && (
+                                    <div className="p-4 bg-main/20 border border-border-subtle rounded-xl grid grid-cols-2 gap-4">
+                                        <div>
+                                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Bank Name</span>
+                                            <span className="text-xs font-bold text-slate-300">{viewRefundInvestor.bankName || 'N/A'}</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1">Account Number</span>
+                                            <span className="text-xs font-mono font-bold text-brand-teal">{viewRefundInvestor.accountNumber || 'N/A'}</span>
+                                        </div>
+                                    </div>
+                                )}
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="p-4 bg-main/20 border border-border-subtle rounded-xl">
@@ -221,6 +350,7 @@ export default function InvestorsPage() {
                                     <tr className="bg-main/40 border-b border-border-subtle">
                                         <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">ID</th>
                                         <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Investor Name</th>
+                                        <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Bank Details</th>
                                         <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Amount Invested</th>
                                         <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Fixed Rate</th>
                                         <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Expected Return</th>
@@ -232,19 +362,27 @@ export default function InvestorsPage() {
                                 <tbody className="divide-y divide-border-subtle">
                                     {investors.length === 0 ? (
                                         <tr>
-                                            <td colSpan={8} className="px-6 py-8 text-center text-slate-500 text-sm font-bold">
+                                            <td colSpan={9} className="px-6 py-8 text-center text-slate-500 text-sm font-bold">
                                                 No investors have been added to the system yet.
                                             </td>
                                         </tr>
                                     ) : (
                                         investors.map((inv) => (
-                                            <tr key={inv.id} className="hover:bg-white/[0.02] transition-colors cursor-pointer group">
+                                            <tr 
+                                                key={inv.id} 
+                                                onClick={() => setViewDetailsInvestor(inv)}
+                                                className="hover:bg-white/[0.02] transition-colors cursor-pointer group"
+                                            >
                                                 <td className="px-6 py-4 text-xs font-mono text-slate-500">{inv.displayId}</td>
                                                 <td className="px-6 py-4 text-sm font-bold text-strong flex items-center gap-2">
                                                     <div className="size-8 rounded-full bg-brand-teal/10 flex items-center justify-center text-brand-teal text-xs font-bold uppercase ring-1 ring-brand-teal/20">
                                                         {inv.name.charAt(0)}
                                                     </div>
                                                     {inv.name}
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <div className="text-xs font-bold text-strong">{inv.bankName || <span className="text-slate-600 font-normal italic">N/A</span>}</div>
+                                                    <div className="text-[11px] font-mono text-brand-teal">{inv.accountNumber || ''}</div>
                                                 </td>
                                                 <td className="px-6 py-4 text-sm font-black text-strong">{formatCurrency(inv.amountInvested)}</td>
                                                 <td className="px-6 py-4 text-xs font-bold text-slate-400">{inv.interestRate}%</td>
@@ -264,6 +402,13 @@ export default function InvestorsPage() {
                                                 <td className="px-6 py-4 text-right">
                                                     {userRole === 'ADMIN' && (
                                                         <div className="flex justify-end items-center gap-2">
+                                                            <button 
+                                                                onClick={(e) => { e.stopPropagation(); setViewDetailsInvestor(inv); }}
+                                                                className="size-8 rounded bg-teal-500/10 text-teal-400 hover:bg-teal-500/20 flex items-center justify-center transition-colors"
+                                                                title="View Investor Details"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[16px]">visibility</span>
+                                                            </button>
                                                             <Link 
                                                                 href={`/investors/${inv.id}/certificate`}
                                                                 className="size-8 rounded bg-teal-500/10 text-teal-500 hover:bg-teal-500/20 flex items-center justify-center transition-colors"

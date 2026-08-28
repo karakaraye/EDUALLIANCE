@@ -23,6 +23,8 @@ export async function GET() {
             name: inv.name,
             address: inv.address,
             phone: inv.phone,
+            bankName: inv.bankName || null,
+            accountNumber: inv.accountNumber || null,
             amountInvested: inv.amountInvested,
             interestRate: inv.interestRate,
             tenorMonths: inv.tenorMonths,
@@ -46,7 +48,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json();
-        const { name, amountInvested, interestRate, dateInvested, address, phone, tenorMonths, displayId } = body;
+        const { name, amountInvested, interestRate, dateInvested, address, phone, bankName, accountNumber, tenorMonths, displayId } = body;
 
         const effectiveDate = dateInvested && !isNaN(Date.parse(dateInvested)) ? new Date(dateInvested) : new Date();
 
@@ -60,6 +62,8 @@ export async function POST(req: NextRequest) {
                         dateInvested: effectiveDate,
                         address: address || undefined,
                         phone: phone || undefined,
+                        bankName: bankName || undefined,
+                        accountNumber: accountNumber || undefined,
                         tenorMonths: tenorMonths ? Number(tenorMonths) : 12,
                         displayId: displayId || undefined,
                         status: 'ACTIVE'
@@ -87,6 +91,8 @@ export async function POST(req: NextRequest) {
             status: 'ACTIVE',
             phone: phone || '',
             address: address || '',
+            bankName: bankName || '',
+            accountNumber: accountNumber || '',
             payouts: [],
             totalPaid: 0
         };
@@ -102,7 +108,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
     try {
         const body = await req.json();
-        const { id, name, amountInvested, interestRate, dateInvested, status, address, phone, tenorMonths, displayId } = body;
+        const { id, name, amountInvested, interestRate, dateInvested, status, address, phone, bankName, accountNumber, tenorMonths, displayId } = body;
 
         const effectiveDate = dateInvested && !isNaN(Date.parse(dateInvested)) ? new Date(dateInvested) : undefined;
 
@@ -117,6 +123,8 @@ export async function PUT(req: NextRequest) {
                         dateInvested: effectiveDate,
                         address: address !== undefined ? address : undefined,
                         phone: phone !== undefined ? phone : undefined,
+                        bankName: bankName !== undefined ? bankName : undefined,
+                        accountNumber: accountNumber !== undefined ? accountNumber : undefined,
                         tenorMonths: tenorMonths !== undefined ? Number(tenorMonths) : undefined,
                         displayId: displayId !== undefined ? displayId : undefined,
                         status: status || undefined
@@ -141,6 +149,8 @@ export async function PUT(req: NextRequest) {
             }
             if (address !== undefined) inv.address = address;
             if (phone !== undefined) inv.phone = phone;
+            if (bankName !== undefined) inv.bankName = bankName;
+            if (accountNumber !== undefined) inv.accountNumber = accountNumber;
             if (tenorMonths !== undefined) inv.tenorMonths = Number(tenorMonths);
             if (displayId !== undefined) inv.displayId = displayId;
             if (status) inv.status = status;

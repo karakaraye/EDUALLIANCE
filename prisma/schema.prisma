@@ -132,6 +132,8 @@ model Investor {
   name            String
   address         String?
   phone           String?
+  bankName        String?
+  accountNumber   String?
   amountInvested  Float
   interestRate    Float
   tenorMonths     Int      @default(12)

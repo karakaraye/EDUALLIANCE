@@ -13,6 +13,8 @@ export const InvestorModal = ({ isOpen, onClose, onSuccess, investor }: Investor
     const [dateInvested, setDateInvested] = useState('');
     const [address, setAddress] = useState('');
     const [phone, setPhone] = useState('');
+    const [bankName, setBankName] = useState('');
+    const [accountNumber, setAccountNumber] = useState('');
     const [tenorMonths, setTenorMonths] = useState('12');
     const [displayId, setDisplayId] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +29,8 @@ export const InvestorModal = ({ isOpen, onClose, onSuccess, investor }: Investor
             setDateInvested(rawDate);
             setAddress(investor.address || '');
             setPhone(investor.phone || '');
+            setBankName(investor.bankName || '');
+            setAccountNumber(investor.accountNumber || '');
             setTenorMonths(investor.tenorMonths || '12');
             setDisplayId(investor.displayId || '');
         } else {
@@ -36,6 +40,8 @@ export const InvestorModal = ({ isOpen, onClose, onSuccess, investor }: Investor
             setDateInvested(new Date().toISOString().split('T')[0]);
             setAddress('');
             setPhone('');
+            setBankName('');
+            setAccountNumber('');
             setTenorMonths('12');
             setDisplayId('');
         }
@@ -58,6 +64,8 @@ export const InvestorModal = ({ isOpen, onClose, onSuccess, investor }: Investor
                 dateInvested,
                 address,
                 phone,
+                bankName,
+                accountNumber,
                 tenorMonths: Number(tenorMonths),
                 displayId
             };
@@ -79,6 +87,10 @@ export const InvestorModal = ({ isOpen, onClose, onSuccess, investor }: Investor
                 setAmountInvested('');
                 setInterestRate('');
                 setDateInvested(new Date().toISOString().split('T')[0]);
+                setAddress('');
+                setPhone('');
+                setBankName('');
+                setAccountNumber('');
             }
             
             onSuccess();
@@ -191,6 +203,29 @@ export const InvestorModal = ({ isOpen, onClose, onSuccess, investor }: Investor
                                     className="w-full h-11 px-4 bg-main border border-border-subtle rounded-lg text-sm text-strong focus:border-brand-teal focus:outline-none transition-colors" 
                                     placeholder="e.g. 080..."
                                 />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-bold text-slate-400">Bank Name</label>
+                                    <input 
+                                        type="text" 
+                                        value={bankName}
+                                        onChange={(e) => setBankName(e.target.value)}
+                                        className="w-full h-11 px-4 bg-main border border-border-subtle rounded-lg text-sm text-strong focus:border-brand-teal focus:outline-none transition-colors" 
+                                        placeholder="e.g. Access Bank"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-bold text-slate-400">Account Number</label>
+                                    <input 
+                                        type="text" 
+                                        value={accountNumber}
+                                        onChange={(e) => setAccountNumber(e.target.value)}
+                                        className="w-full h-11 px-4 bg-main border border-border-subtle rounded-lg text-sm text-strong focus:border-brand-teal focus:outline-none transition-colors" 
+                                        placeholder="e.g. 0123456789"
+                                    />
+                                </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
