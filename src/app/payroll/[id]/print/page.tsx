@@ -18,17 +18,30 @@ export default function PrintPayrollPage() {
         setIsMounted(true);
         const data = localStorage.getItem(`payroll_details_${id}`);
         const monthData = localStorage.getItem(`payroll_month_${id}`);
+        
         if (data) {
-            setEmployees(JSON.parse(data));
-        }
-        if (monthData) {
-            setMonth(monthData);
+            try {
+                const parsed = JSON.parse(data);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    setEmployees(parsed);
+                    if (monthData) setMonth(monthData);
+                    setTimeout(() => window.print(), 600);
+                    return;
+                }
+            } catch (e) {}
         }
 
-        const timer = setTimeout(() => {
-            window.print();
-        }, 500);
-        return () => clearTimeout(timer);
+        // Fetch from PostgreSQL API for other devices
+        fetch(`/api/payroll/${id}`)
+            .then(res => res.json())
+            .then(resData => {
+                if (resData && Array.isArray(resData.details) && resData.details.length > 0) {
+                    setEmployees(resData.details);
+                    setMonth(resData.month || resData.date || '');
+                    setTimeout(() => window.print(), 600);
+                }
+            })
+            .catch(err => console.error("Failed to load payroll print data from API:", err));
     }, [id]);
 
     const formatCurrency = (amount: number) => {
@@ -40,8 +53,8 @@ export default function PrintPayrollPage() {
     if (employees.length === 0) {
         return (
             <div className="p-10 font-sans text-center">
-                <h2>No Detailed Record Found</h2>
-                <p>This payroll batch may have been created on another device or prior to the print update.</p>
+                <h2 className="text-xl font-bold mb-2">Loading Payroll Packet...</h2>
+                <p className="text-gray-500 text-sm">Fetching batch records from database...</p>
             </div>
         );
     }

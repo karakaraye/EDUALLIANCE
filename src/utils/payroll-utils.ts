@@ -18,7 +18,8 @@ export const round2 = (num: number): number => {
 export const calculatePayroll = (
     baseSalary: number, 
     allowances: { housing?: number; transport?: number; lunch?: number; wardrobe?: number; education?: number } = {},
-    payeAmount: number = 0
+    payeAmount: number = 0,
+    pensionAmount: number = 0
 ): SalaryBreakdown => {
     
     const housing = Number(allowances.housing) || 0;
@@ -30,11 +31,11 @@ export const calculatePayroll = (
     const totalAllowances = round2(housing + transport + lunch + wardrobe + education);
     const gross = round2(baseSalary + totalAllowances);
     
-    // Pension = 8% of (Basic + Transport + Housing) with exact 2-decimal precision
-    const pension = round2(0.08 * (baseSalary + transport + housing));
+    // Pension manual input figure with exact 2-decimal precision
+    const pension = round2(Number(pensionAmount) || 0);
     
     // PAYE manual flat figure with exact 2-decimal precision
-    const paye = round2(payeAmount);
+    const paye = round2(Number(payeAmount) || 0);
 
     const totalDeductions = round2(pension + paye);
     const net = round2(gross - totalDeductions);

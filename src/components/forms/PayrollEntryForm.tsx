@@ -23,6 +23,7 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
         wardrobe: 0,
         education: 0
     });
+    const [pensionAmount, setPensionAmount] = useState<string>('0');
     const [payeAmount, setPayeAmount] = useState<string>('0');
     
     const [bankName, setBankName] = useState('');
@@ -55,6 +56,14 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
         if (emp.allowancesList) setAllowances(emp.allowancesList);
         if (emp.bankName) setBankName(emp.bankName);
         if (emp.accountNumber) setAccountNumber(emp.accountNumber);
+        if (emp.pensionAmount !== undefined) setPensionAmount(emp.pensionAmount.toString());
+        else if (emp.breakdown?.pension !== undefined) setPensionAmount(emp.breakdown.pension.toString());
+        else setPensionAmount('0');
+
+        if (emp.payeAmount !== undefined) setPayeAmount(emp.payeAmount.toString());
+        else if (emp.breakdown?.paye !== undefined) setPayeAmount(emp.breakdown.paye.toString());
+        else setPayeAmount('0');
+
         setBreakdown(emp.breakdown || null);
     };
 
@@ -71,6 +80,8 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
         setSelectedEmployeeId(fakeId);
         setIsDropdownOpen(false);
         setBaseSalary('0');
+        setPensionAmount('0');
+        setPayeAmount('0');
         setBankName('');
         setAccountNumber('');
         setBreakdown(null);
@@ -103,6 +114,8 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
             setSelectedEmployeeId('');
             setSearchTerm('');
             setBaseSalary('');
+            setPensionAmount('0');
+            setPayeAmount('0');
             setBankName('');
             setAccountNumber('');
         }
@@ -129,7 +142,8 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
         const result = calculatePayroll(
             Number(baseSalary), 
             allowances,
-            Number(payeAmount)
+            Number(payeAmount),
+            Number(pensionAmount)
         );
         setBreakdown(result);
     };
@@ -143,6 +157,8 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                 employeeName: employeeName,
                 baseSalary: Number(baseSalary),
                 allowancesList: allowances,
+                pensionAmount: Number(pensionAmount),
+                payeAmount: Number(payeAmount),
                 bankName,
                 accountNumber,
                 breakdown
@@ -160,6 +176,8 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                         name: employeeName,
                         basicSalary: Number(baseSalary),
                         allowancesList: allowances,
+                        pensionAmount: Number(pensionAmount),
+                        payeAmount: Number(payeAmount),
                         bankName,
                         accountNumber,
                         breakdown
@@ -173,6 +191,8 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
             setSelectedEmployeeId('');
             setSearchTerm('');
             setBaseSalary('');
+            setPensionAmount('0');
+            setPayeAmount('0');
             setBankName('');
             setAccountNumber('');
             setBreakdown(null);
@@ -298,20 +318,27 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                 </div>
 
                 <div className="pt-2 border-t border-border-subtle flex flex-col gap-3">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Taxation</span>
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Statutory Deductions</span>
                     <Input
-                        label="P.A.Y.E ₦"
+                        label="Pension (₦)"
+                        type="number"
+                        step="any"
+                        value={pensionAmount}
+                        onChange={(e) => setPensionAmount(e.target.value)}
+                        required
+                    />
+                    <Input
+                        label="P.A.Y.E (₦)"
                         type="number"
                         step="any"
                         value={payeAmount}
                         onChange={(e) => setPayeAmount(e.target.value)}
                         required
                     />
-                    <div className="bg-brand-teal/5 border border-brand-teal/20 rounded-lg p-3 mt-2">
-                        <p className="text-brand-teal text-[10px] font-bold uppercase tracking-widest mb-1">Auto-Calc Engine Notice</p>
+                    <div className="bg-brand-teal/5 border border-brand-teal/20 rounded-lg p-3 mt-1">
+                        <p className="text-brand-teal text-[10px] font-bold uppercase tracking-widest mb-1">Deductions Notice</p>
                         <p className="text-slate-400 text-xs leading-relaxed">
-                            Pension is strictly computed as 8% of (Basic + Transport + Housing). <br/>
-                            PAYE is a direct absolute deduction based on your specific entry above.
+                            Pension and P.A.Y.E are direct manual entries (₦). Input the exact statutory figures for this employee.
                         </p>
                     </div>
                 </div>

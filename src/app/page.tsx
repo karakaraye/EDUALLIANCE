@@ -9,11 +9,24 @@ export default function LoginPage() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        sessionStorage.removeItem('edualliance_role');
-        localStorage.removeItem('edualliance_role'); // Clean up any lingering data
+        // Auto-redirect if already authenticated and not explicitly logging out
+        const searchParams = new URLSearchParams(window.location.search);
+        const isLoggingOut = searchParams.get('logout') === 'true';
+        
+        if (isLoggingOut) {
+            localStorage.removeItem('edualliance_role');
+            sessionStorage.removeItem('edualliance_role');
+        } else {
+            const savedRole = localStorage.getItem('edualliance_role') || sessionStorage.getItem('edualliance_role');
+            if (savedRole === 'ADMIN') window.location.href = '/dashboard';
+            else if (savedRole === 'LOANS') window.location.href = '/loans';
+            else if (savedRole === 'INVESTORS') window.location.href = '/investors';
+            else if (savedRole === 'FINANCE') window.location.href = '/expenses';
+        }
     }, []);
 
     const handleLogin = (role: string) => {
+        localStorage.setItem('edualliance_role', role);
         sessionStorage.setItem('edualliance_role', role);
         if (role === 'ADMIN') window.location.href = '/dashboard';
         else if (role === 'LOANS') window.location.href = '/loans';

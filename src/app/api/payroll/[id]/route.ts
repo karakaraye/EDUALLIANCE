@@ -22,25 +22,45 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
                 if (period) {
                     const details = period.salaries.map(s => {
-                        let allowancesObj = {};
+                        let allowancesObj: any = { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
                         if (s.employee?.allowances) {
                             try {
-                                allowancesObj = typeof s.employee.allowances === 'string' 
+                                const parsed = typeof s.employee.allowances === 'string' 
                                     ? JSON.parse(s.employee.allowances) 
                                     : s.employee.allowances;
+                                if (typeof parsed === 'object' && parsed !== null) {
+                                    allowancesObj = { ...allowancesObj, ...parsed };
+                                }
                             } catch (e) {
-                                allowancesObj = {};
+                                allowancesObj = { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
+                            }
+                        } else if (s.allowances > 0) {
+                            allowancesObj = { housing: s.allowances, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
+                        }
+
+                        let bankName = 'Bank';
+                        let accountNumber = 'N/A';
+                        if (s.employee?.bankDetails) {
+                            if (s.employee.bankDetails.includes(' - ')) {
+                                const parts = s.employee.bankDetails.split(' - ');
+                                bankName = parts[0]?.trim() || 'Bank';
+                                accountNumber = parts[1]?.trim() || 'N/A';
+                            } else {
+                                bankName = s.employee.bankDetails;
                             }
                         }
 
-                        const pension = round2(s.basicSalary * 0.08);
-                        const paye = round2(Math.max(0, s.deductions - pension));
+                        const memRun = memoryPayrollStore.find(p => p.id === id);
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        const memDetail = memRun?.details?.find((d: any) => d.employeeId === s.employeeId);
+                        const pension = memDetail?.breakdown?.pension !== undefined ? round2(memDetail.breakdown.pension) : round2(s.deductions > 0 ? (s.basicSalary * 0.08) : 0);
+                        const paye = memDetail?.breakdown?.paye !== undefined ? round2(memDetail.breakdown.paye) : round2(Math.max(0, s.deductions - pension));
 
                         return {
                             employeeId: s.employeeId,
                             employeeName: s.employee?.name || 'Employee',
-                            bankName: s.employee?.bankDetails ? (s.employee.bankDetails.split('-')[0]?.trim() || 'Bank') : 'N/A',
-                            accountNumber: s.employee?.bankDetails ? (s.employee.bankDetails.split('-')[1]?.trim() || 'N/A') : 'N/A',
+                            bankName,
+                            accountNumber,
                             baseSalary: s.basicSalary,
                             allowancesList: allowancesObj,
                             breakdown: {

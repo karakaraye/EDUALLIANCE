@@ -68,9 +68,15 @@ export async function POST(req: NextRequest) {
         // Try Prisma DB insertion if DATABASE_URL is configured
         if (process.env.DATABASE_URL) {
             try {
-                // 1. Ensure all referenced users exist to satisfy foreign key constraints
+                // 1. Ensure all referenced users exist and their profiles (allowances & bank details) are updated
                 for (const emp of employees) {
                     const empId = String(emp.employeeId || '');
+                    const allowancesList = emp.allowancesList || {};
+                    const bankName = String(emp.bankName || '').trim();
+                    const accountNumber = String(emp.accountNumber || '').trim();
+                    const bankDetailsStr = bankName || accountNumber ? `${bankName} - ${accountNumber}` : null;
+                    const basicSalary = round2(Number(emp.baseSalary) || 0);
+
                     if (empId) {
                         const existingUser = await prisma.user.findUnique({ where: { id: empId } });
                         if (!existingUser) {
@@ -82,9 +88,20 @@ export async function POST(req: NextRequest) {
                                     name: empName,
                                     email: dummyEmail,
                                     role: 'EMPLOYEE',
-                                    basicSalary: Number(emp.baseSalary) || 0
+                                    basicSalary: basicSalary,
+                                    allowances: allowancesList,
+                                    bankDetails: bankDetailsStr
                                 }
                             }).catch(err => console.error(`Failed to auto-create user ${empId}:`, err));
+                        } else {
+                            await prisma.user.update({
+                                where: { id: empId },
+                                data: {
+                                    basicSalary: basicSalary,
+                                    allowances: allowancesList,
+                                    bankDetails: bankDetailsStr || existingUser.bankDetails
+                                }
+                            }).catch(err => console.error(`Failed to update user profile ${empId}:`, err));
                         }
                     }
                 }
