@@ -238,9 +238,12 @@ export async function GET() {
         const totalExpenses = ledgerEntries.filter(e => e.type === 'Expense').reduce((sum, e) => sum + e.amount, 0);
         const totalPayroll = ledgerEntries.filter(e => e.type === 'Payroll').reduce((sum, e) => sum + e.amount, 0);
         const totalInvestorsPrincipal = ledgerEntries.filter(e => e.type === 'Investment').reduce((sum, e) => sum + e.amount, 0);
-        const totalInvestorsPayout = memoryInvestorsStore.reduce((sum, inv) => {
-            const amount = Number(inv.amountInvested) || 0;
-            const rate = Number(inv.interestRate) || 0;
+        
+        // Calculate expected returns on active investments
+        const totalInvestorsPayout = ledgerEntries.filter(e => e.type === 'Investment' && e.status !== 'CLOSED').reduce((sum, inv) => {
+            const amount = Number(inv.amount) || 0;
+            const matchedInv = memoryInvestorsStore.find(m => m.id === inv.rawId || m.displayId === inv.id);
+            const rate = Number(matchedInv?.interestRate || 5);
             return sum + amount + (12 * amount * (rate / 100));
         }, 0);
 
@@ -261,3 +264,4 @@ export async function GET() {
         });
     }
 }
+

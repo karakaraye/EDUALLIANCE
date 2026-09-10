@@ -25,10 +25,6 @@ export default function ReportsPage() {
     });
     const [apiLedger, setApiLedger] = useState<LedgerEntry[]>([]);
 
-    // Client-side loans from localStorage
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [localLoans, setLocalLoans] = useState<any[]>([]);
-
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
 
@@ -49,15 +45,7 @@ export default function ReportsPage() {
             }
         };
 
-        const loadLocalLoans = () => {
-            const savedLoans = localStorage.getItem('edualliance_loans');
-            if (savedLoans) {
-                setLocalLoans(JSON.parse(savedLoans));
-            }
-        };
-
         fetchReports();
-        loadLocalLoans();
     }, []);
 
     // Combine Data
@@ -104,7 +92,7 @@ export default function ReportsPage() {
             totalNetProfit,
             totalFilteredInvestors
         };
-    }, [apiLedger, localLoans, startDate, endDate]);
+    }, [apiLedger, startDate, endDate]);
 
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount);

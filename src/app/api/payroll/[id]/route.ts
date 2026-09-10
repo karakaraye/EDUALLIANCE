@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { memoryPayrollStore } from '../route';
+import { memoryPayrollStore, saveAllToDisk } from '@/lib/store';
 import { round2 } from '@/utils/payroll-utils';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -134,6 +134,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
         const idx = memoryPayrollStore.findIndex(p => p.id === id);
         if (idx !== -1) {
             memoryPayrollStore.splice(idx, 1);
+            saveAllToDisk();
         }
 
         return NextResponse.json({ success: true });
@@ -142,3 +143,4 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
+

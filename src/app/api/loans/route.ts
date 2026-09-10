@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { memoryLoansStore, isRealDatabaseConfigured } from '@/lib/store';
+import { memoryLoansStore, isRealDatabaseConfigured, saveAllToDisk } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -8,29 +8,37 @@ export { memoryLoansStore };
 
 export async function GET() {
     try {
-        if (!isRealDatabaseConfigured()) {
-            return NextResponse.json(memoryLoansStore);
+        if (isRealDatabaseConfigured()) {
+            try {
+                const loans = await prisma.loan.findMany({
+                    orderBy: { createdAt: 'desc' }
+                });
+
+                // Map to exact frontend shape
+                const formatted = loans.map(loan => ({
+                    id: loan.id,
+                    name: loan.name,
+                    image: loan.avatar || `https://i.pravatar.cc/150?u=${Math.random()}`,
+                    amount: loan.amount,
+                    rate: loan.interestRate,
+                    durationMonths: loan.durationMonths,
+                    amountLeft: loan.amountLeft,
+                    status: loan.status,
+                    repayments: typeof loan.repayments === 'object' && loan.repayments !== null ? loan.repayments : {},
+                    disburseDate: new Date(loan.disburseDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
+                }));
+
+                memoryLoansStore.length = 0;
+                memoryLoansStore.push(...formatted);
+                saveAllToDisk();
+
+                return NextResponse.json(formatted);
+            } catch (dbErr) {
+                console.error("Prisma GET /api/loans error, using disk fallback:", dbErr);
+            }
         }
 
-        const loans = await prisma.loan.findMany({
-            orderBy: { createdAt: 'desc' }
-        });
-
-        // Map to exact frontend shape
-        const formatted = loans.map(loan => ({
-            id: loan.id,
-            name: loan.name,
-            image: loan.avatar || `https://i.pravatar.cc/150?u=${Math.random()}`,
-            amount: loan.amount,
-            rate: loan.interestRate,
-            durationMonths: loan.durationMonths,
-            amountLeft: loan.amountLeft,
-            status: loan.status,
-            repayments: typeof loan.repayments === 'object' && loan.repayments !== null ? loan.repayments : {},
-            disburseDate: new Date(loan.disburseDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
-        }));
-
-        return NextResponse.json(formatted);
+        return NextResponse.json(memoryLoansStore);
     } catch (error) {
         console.error('GET /api/loans error:', error);
         return NextResponse.json(memoryLoansStore);
@@ -68,6 +76,10 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Duration in months must be greater than 0' }, { status: 400 });
         }
 
+        const parsedDate = body.disburseDate ? new Date(body.disburseDate) : new Date();
+        const validDisburseDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+        const formattedDate = validDisburseDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' });
+
         // Try database insert if DATABASE_URL is configured
         if (process.env.DATABASE_URL) {
             try {
@@ -79,10 +91,7 @@ export async function POST(req: NextRequest) {
                     return NextResponse.json({ error: `Loan ID "${loanId}" already exists. Please enter a different ID.` }, { status: 400 });
                 }
 
-                const parsedDate = body.disburseDate ? new Date(body.disburseDate) : new Date();
-                const validDisburseDate = isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
-
-                const loan = await prisma.loan.create({
+                await prisma.loan.create({
                     data: {
                         id: loanId,
                         name: borrowerName,
@@ -99,33 +108,20 @@ export async function POST(req: NextRequest) {
                 await prisma.ledger.create({
                     data: {
                         type: 'DISBURSEMENT',
-                        referenceId: loan.id,
-                        amount: loan.amount,
-                        description: `Loan disbursement for ${loan.name} (${loan.id})`
+                        referenceId: loanId,
+                        amount: amount,
+                        description: `Loan disbursement for ${borrowerName} (${loanId})`
                     }
                 }).catch(err => {
                     console.error('Failed to log ledger disbursement:', err);
                 });
-
-                return NextResponse.json({ success: true, loan });
             } catch (dbErr: any) {
-                console.error("Prisma POST error, falling back to in-memory store:", dbErr);
+                console.error("Prisma POST error:", dbErr);
                 if (dbErr?.code === 'P2002') {
                     return NextResponse.json({ error: `Loan ID "${loanId}" already exists. Please enter a different ID.` }, { status: 400 });
                 }
             }
         }
-
-        // In-Memory Fallback when DATABASE_URL is not set or DB unreachable
-        const existsInMemory = memoryLoansStore.some(l => l.id === loanId);
-        if (existsInMemory) {
-            return NextResponse.json({ error: `Loan ID "${loanId}" already exists. Please enter a different ID.` }, { status: 400 });
-        }
-
-        const parsedDate = body.disburseDate ? new Date(body.disburseDate) : new Date();
-        const formattedDate = !isNaN(parsedDate.getTime())
-            ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
-            : 'Aug 19, 2026';
 
         const newLoanObj = {
             id: loanId,
@@ -141,6 +137,8 @@ export async function POST(req: NextRequest) {
         };
 
         memoryLoansStore.unshift(newLoanObj);
+        saveAllToDisk();
+
         return NextResponse.json({ success: true, loan: newLoanObj });
     } catch (error: any) {
         console.error('POST /api/loans error:', error);
@@ -165,18 +163,16 @@ export async function PUT(req: NextRequest) {
                 if (repayments !== undefined) updateData.repayments = repayments;
                 if (amount !== undefined) updateData.amount = Number(amount);
 
-                const updatedLoan = await prisma.loan.update({
+                await prisma.loan.update({
                     where: { id: id },
                     data: updateData
                 });
-
-                return NextResponse.json({ success: true, updatedLoan });
             } catch (dbErr) {
-                console.error("Prisma PUT error, updating memory store:", dbErr);
+                console.error("Prisma PUT error, updating memory fallback:", dbErr);
             }
         }
 
-        // Memory Store Fallback
+        // Persistent file store update
         const idx = memoryLoansStore.findIndex(l => l.id === id);
         if (idx !== -1) {
             if (status !== undefined) memoryLoansStore[idx].status = status;
@@ -186,13 +182,13 @@ export async function PUT(req: NextRequest) {
             if (interestRate !== undefined) memoryLoansStore[idx].rate = Number(interestRate);
             if (repayments !== undefined) memoryLoansStore[idx].repayments = repayments;
             if (amount !== undefined) memoryLoansStore[idx].amount = Number(amount);
-            return NextResponse.json({ success: true, updatedLoan: memoryLoansStore[idx] });
         }
+        saveAllToDisk();
 
-        return NextResponse.json({ success: true });
-    } catch (error) {
+        return NextResponse.json({ success: true, updatedLoan: idx !== -1 ? memoryLoansStore[idx] : undefined });
+    } catch (error: any) {
         console.error('PUT /api/loans error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
     }
 }
 
@@ -215,10 +211,13 @@ export async function DELETE(req: NextRequest) {
         const filteredLoans = memoryLoansStore.filter(l => l.id !== id);
         memoryLoansStore.length = 0;
         memoryLoansStore.push(...filteredLoans);
+        saveAllToDisk();
+
         return NextResponse.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
         console.error('DELETE /api/loans error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
     }
 }
+
 

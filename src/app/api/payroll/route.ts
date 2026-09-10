@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { memoryPayrollStore, isRealDatabaseConfigured } from '@/lib/store';
+import { memoryPayrollStore, isRealDatabaseConfigured, saveAllToDisk } from '@/lib/store';
 import { round2 } from '@/utils/payroll-utils';
 
 export const dynamic = 'force-dynamic';
@@ -9,32 +9,48 @@ export { memoryPayrollStore };
 
 export async function GET() {
     try {
-        if (!isRealDatabaseConfigured()) {
-            return NextResponse.json(memoryPayrollStore);
+        if (isRealDatabaseConfigured()) {
+            try {
+                const periods = await prisma.payrollPeriod.findMany({
+                    include: {
+                        salaries: true
+                    },
+                    orderBy: {
+                        startDate: 'desc'
+                    }
+                });
+
+                const formattedRuns = periods.map(p => {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    const totalAmount = p.salaries.reduce((sum: any, s: any) => sum + s.netAmount, 0);
+                    return {
+                        id: p.id,
+                        date: new Date(p.endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+                        employees: p.salaries.length,
+                        amount: totalAmount,
+                        status: p.salaries[0]?.status || 'PENDING'
+                    };
+                });
+
+                // Sync memory store if DB has periods
+                if (formattedRuns.length > 0) {
+                    formattedRuns.forEach(fr => {
+                        const existingIdx = memoryPayrollStore.findIndex(m => m.id === fr.id);
+                        if (existingIdx >= 0) {
+                            memoryPayrollStore[existingIdx] = { ...memoryPayrollStore[existingIdx], ...fr };
+                        } else {
+                            memoryPayrollStore.push(fr);
+                        }
+                    });
+                    saveAllToDisk();
+                    return NextResponse.json(formattedRuns);
+                }
+            } catch (dbErr) {
+                console.error("Prisma GET /api/payroll error, using disk fallback:", dbErr);
+            }
         }
 
-        const periods = await prisma.payrollPeriod.findMany({
-            include: {
-                salaries: true
-            },
-            orderBy: {
-                startDate: 'desc'
-            }
-        });
-
-        const formattedRuns = periods.map(p => {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const totalAmount = p.salaries.reduce((sum: any, s: any) => sum + s.netAmount, 0);
-            return {
-                id: p.id,
-                date: new Date(p.endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
-                employees: p.salaries.length,
-                amount: totalAmount,
-                status: p.salaries[0]?.status || 'PENDING'
-            };
-        });
-
-        return NextResponse.json(formattedRuns);
+        return NextResponse.json(memoryPayrollStore);
     } catch (error) {
         console.error('GET /api/payroll error:', error);
         return NextResponse.json(memoryPayrollStore);
@@ -64,6 +80,11 @@ export async function POST(req: NextRequest) {
             startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
             endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
         }
+
+        let periodId = `pay-${Date.now()}`;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const totalNet = round2(employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0));
+        const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
         // Try Prisma DB insertion if DATABASE_URL is configured
         if (process.env.DATABASE_URL) {
@@ -132,11 +153,9 @@ export async function POST(req: NextRequest) {
                         }
                     }
                 });
+                periodId = period.id;
 
                 // 4. Log Expense entry
-                const totalNet = round2(salaryData.reduce((sum, s) => sum + s.netAmount, 0));
-                const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-
                 let adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
                 if (!adminUser) adminUser = await prisma.user.findFirst();
                 if (!adminUser) {
@@ -156,21 +175,15 @@ export async function POST(req: NextRequest) {
                     }
                 }).catch(err => console.error("Failed to create expense record for payroll:", err));
 
-                return NextResponse.json({ success: true, periodId: period.id });
             } catch (dbErr: any) {
-                console.error("Prisma POST /api/payroll error, falling back to in-memory store:", dbErr);
+                console.error("Prisma POST /api/payroll error:", dbErr);
             }
         }
-
-        // In-Memory Store Fallback
-        const periodId = `pay-${Date.now()}`;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const totalNet = round2(employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0));
-        const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
         const newRun = {
             id: periodId,
             date: dateStr,
+            month: month,
             employees: employees.length,
             amount: totalNet,
             status: 'PENDING',
@@ -178,10 +191,13 @@ export async function POST(req: NextRequest) {
         };
 
         memoryPayrollStore.unshift(newRun);
-        return NextResponse.json({ success: true, periodId: periodId });
+        saveAllToDisk();
+
+        return NextResponse.json({ success: true, periodId });
     } catch (error: any) {
         console.error('POST /api/payroll error:', error);
         return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
     }
 }
+
 

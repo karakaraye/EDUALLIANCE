@@ -39,14 +39,12 @@ export const Navigation = () => {
 
     const fetchAlerts = async () => {
         try {
-            // Read from Local Storage since system is client-mocked
-            const rawLoans = localStorage.getItem('edualliance_loans');
-            const rawInvestors = localStorage.getItem('edualliance_investors');
-            const rawExpenses = localStorage.getItem('edualliance_expenses');
-
-            const loansRes = rawLoans ? JSON.parse(rawLoans) : [];
-            const investorsRes = rawInvestors ? JSON.parse(rawInvestors) : [];
-            const expensesRes = rawExpenses ? JSON.parse(rawExpenses) : [];
+            // Fetch live data directly from API
+            const [loansRes, investorsRes, expensesRes] = await Promise.all([
+                fetch('/api/loans', { cache: 'no-store' }).then(r => r.json()).catch(() => []),
+                fetch('/api/investors', { cache: 'no-store' }).then(r => r.json()).catch(() => []),
+                fetch('/api/expenses', { cache: 'no-store' }).then(r => r.json()).catch(() => [])
+            ]);
 
             const alerts: any[] = [];
 

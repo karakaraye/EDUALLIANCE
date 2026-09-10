@@ -14,11 +14,17 @@ export default function LoanDetailPage() {
 
     useEffect(() => {
         setIsMounted(true);
+        const decodedId = decodeURIComponent(loanId || '');
         fetch('/api/loans')
             .then(res => res.json())
             .then(data => {
                 if (Array.isArray(data)) {
-                    const found = data.find((l: any) => l.id.replace('#', '') === loanId);
+                    const found = data.find((l: any) => 
+                        l.id === decodedId ||
+                        l.id.replace('#', '') === decodedId ||
+                        l.id.replace(/^LN\/ED\//i, '') === decodedId.replace(/^LN\/ED\//i, '') ||
+                        l.id.toLowerCase() === decodedId.toLowerCase()
+                    );
                     setLoan(found || null);
                 }
             })

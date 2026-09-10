@@ -18,9 +18,11 @@ export function ExpenseModal({ isOpen, onClose, onSuccess, expense }: ExpenseMod
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [employees, setEmployees] = useState<any[]>([]);
     const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (isOpen) {
+            setError(null);
             fetch('/api/employees')
                 .then(res => res.json())
                 .then(data => setEmployees(data))
@@ -72,6 +74,7 @@ export function ExpenseModal({ isOpen, onClose, onSuccess, expense }: ExpenseMod
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError(null);
         setSubmitting(true);
 
         try {
@@ -92,6 +95,8 @@ export function ExpenseModal({ isOpen, onClose, onSuccess, expense }: ExpenseMod
                 body: JSON.stringify(body)
             });
 
+            const data = await res.json().catch(() => ({}));
+
             if (res.ok) {
                 if (!expense) {
                     setDescription('');
@@ -104,10 +109,10 @@ export function ExpenseModal({ isOpen, onClose, onSuccess, expense }: ExpenseMod
                 onSuccess();
                 onClose();
             } else {
-                console.error('Failed to save expense');
+                setError(data.error || 'Failed to save expense');
             }
-        } catch (err) {
-            console.error(err);
+        } catch (err: any) {
+            setError(err.message || 'An error occurred while saving expense.');
         } finally {
             setSubmitting(false);
         }
@@ -131,6 +136,13 @@ export function ExpenseModal({ isOpen, onClose, onSuccess, expense }: ExpenseMod
                         <span className="material-symbols-outlined">close</span>
                     </button>
                 </div>
+
+                {error && (
+                    <div className="mx-6 mt-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs font-medium flex items-center gap-2">
+                        <span className="material-symbols-outlined text-base">error</span>
+                        <span>{error}</span>
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
                     <div className="p-6 flex flex-col gap-4 overflow-y-auto custom-scrollbar flex-1">

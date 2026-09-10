@@ -1,102 +1,103 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export let mockEmployees: any[] = [
-    { id: 'emp-1', name: 'Mr Moses Celestine', email: 'mosescelestine@edualliance.com', basicSalary: 85000, allowances: 0, allowancesList: { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 }, bankName: '', accountNumber: '' },
-    { id: 'emp-2', name: 'Mrs Oduola Blessing', email: 'oduolablessing@edualliance.com', basicSalary: 85000, allowances: 0, allowancesList: { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 }, bankName: '', accountNumber: '' },
-    { id: 'emp-3', name: 'Mrs Obebe Margaret', email: 'obebemargaret@edualliance.com', basicSalary: 85000, allowances: 0, allowancesList: { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 }, bankName: '', accountNumber: '' },
-    { id: 'emp-4', name: 'Mr Uchenna Victor Chekwube', email: 'uchennavictor@edualliance.com', basicSalary: 85000, allowances: 0, allowancesList: { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 }, bankName: '', accountNumber: '' }
-];
+import { memoryEmployeesStore, isRealDatabaseConfigured, saveAllToDisk } from '@/lib/store';
 
 export async function GET() {
     try {
-        if (!process.env.DATABASE_URL) {
-            return NextResponse.json(mockEmployees);
+        if (isRealDatabaseConfigured()) {
+            try {
+                const employees = await prisma.user.findMany({
+                    where: {
+                        role: 'EMPLOYEE',
+                    },
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        department: {
+                            select: {
+                                name: true
+                            }
+                        },
+                        basicSalary: true,
+                        allowances: true,
+                        bankDetails: true,
+                    },
+                    orderBy: {
+                        name: 'asc'
+                    }
+                });
+
+                if (employees.length > 0) {
+                    const formatted = employees.map(emp => {
+                        let allowancesList = {
+                            housing: 0,
+                            transport: 0,
+                            lunch: 0,
+                            wardrobe: 0,
+                            education: 0
+                        };
+
+                        if (emp.allowances) {
+                            try {
+                                const parsed = typeof emp.allowances === 'string' ? JSON.parse(emp.allowances) : emp.allowances;
+                                if (typeof parsed === 'object' && parsed !== null) {
+                                    allowancesList = { ...allowancesList, ...parsed };
+                                }
+                            } catch {
+                                // Ignore parse error, use default
+                            }
+                        }
+
+                        let bankName = '';
+                        let accountNumber = '';
+                        if (emp.bankDetails) {
+                            if (emp.bankDetails.includes(' - ')) {
+                                const parts = emp.bankDetails.split(' - ');
+                                bankName = parts[0]?.trim() || '';
+                                accountNumber = parts[1]?.trim() || '';
+                            } else {
+                                try {
+                                    const parsed = JSON.parse(emp.bankDetails);
+                                    bankName = parsed.bankName || '';
+                                    accountNumber = parsed.accountNumber || '';
+                                } catch {
+                                    bankName = emp.bankDetails;
+                                }
+                            }
+                        }
+
+                        const totalAllowances = Object.values(allowancesList).reduce((a: number, b: any) => a + (Number(b) || 0), 0);
+
+                        return {
+                            id: emp.id,
+                            name: emp.name,
+                            email: emp.email,
+                            department: emp.department?.name || null,
+                            basicSalary: emp.basicSalary,
+                            allowances: totalAllowances,
+                            allowancesList,
+                            bankName,
+                            accountNumber,
+                            bankDetails: emp.bankDetails || `${bankName} - ${accountNumber}`
+                        };
+                    });
+
+                    memoryEmployeesStore.length = 0;
+                    memoryEmployeesStore.push(...formatted);
+                    saveAllToDisk();
+
+                    return NextResponse.json(formatted);
+                }
+            } catch (dbErr) {
+                console.error("Prisma GET /api/employees error, using disk fallback:", dbErr);
+            }
         }
 
-        const employees = await prisma.user.findMany({
-            where: {
-                role: 'EMPLOYEE',
-            },
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                department: {
-                    select: {
-                        name: true
-                    }
-                },
-                basicSalary: true,
-                allowances: true,
-                bankDetails: true,
-            },
-            orderBy: {
-                name: 'asc'
-            }
-        });
-
-        if (employees.length === 0) return NextResponse.json(mockEmployees);
-
-        const formatted = employees.map(emp => {
-            let allowancesList = {
-                housing: 0,
-                transport: 0,
-                lunch: 0,
-                wardrobe: 0,
-                education: 0
-            };
-
-            if (emp.allowances) {
-                try {
-                    const parsed = typeof emp.allowances === 'string' ? JSON.parse(emp.allowances) : emp.allowances;
-                    if (typeof parsed === 'object' && parsed !== null) {
-                        allowancesList = { ...allowancesList, ...parsed };
-                    }
-                } catch {
-                    // Ignore parse error, use default
-                }
-            }
-
-            let bankName = '';
-            let accountNumber = '';
-            if (emp.bankDetails) {
-                if (emp.bankDetails.includes(' - ')) {
-                    const parts = emp.bankDetails.split(' - ');
-                    bankName = parts[0]?.trim() || '';
-                    accountNumber = parts[1]?.trim() || '';
-                } else {
-                    try {
-                        const parsed = JSON.parse(emp.bankDetails);
-                        bankName = parsed.bankName || '';
-                        accountNumber = parsed.accountNumber || '';
-                    } catch {
-                        bankName = emp.bankDetails;
-                    }
-                }
-            }
-
-            const totalAllowances = Object.values(allowancesList).reduce((a: number, b: any) => a + (Number(b) || 0), 0);
-
-            return {
-                id: emp.id,
-                name: emp.name,
-                email: emp.email,
-                department: emp.department?.name || null,
-                basicSalary: emp.basicSalary,
-                allowances: totalAllowances,
-                allowancesList,
-                bankName,
-                accountNumber,
-                bankDetails: emp.bankDetails || `${bankName} - ${accountNumber}`
-            };
-        });
-
-        return NextResponse.json(formatted);
+        return NextResponse.json(memoryEmployeesStore);
     } catch (error) {
         console.error('Failed to fetch employees:', error);
-        return NextResponse.json(mockEmployees);
+        return NextResponse.json(memoryEmployeesStore);
     }
 }
 
@@ -117,7 +118,7 @@ export async function POST(req: Request) {
             try {
                 const existing = await prisma.user.findUnique({ where: { id: empId } });
                 if (existing) {
-                    const updated = await prisma.user.update({
+                    await prisma.user.update({
                         where: { id: empId },
                         data: {
                             name: body.name,
@@ -126,14 +127,8 @@ export async function POST(req: Request) {
                             bankDetails: bankDetailsStr
                         }
                     });
-                    return NextResponse.json({
-                        ...updated,
-                        allowancesList,
-                        bankName,
-                        accountNumber
-                    });
                 } else {
-                    const newEmp = await prisma.user.create({
+                    await prisma.user.create({
                         data: {
                             id: empId,
                             name: body.name,
@@ -144,19 +139,12 @@ export async function POST(req: Request) {
                             bankDetails: bankDetailsStr
                         }
                     });
-                    return NextResponse.json({
-                        ...newEmp,
-                        allowancesList,
-                        bankName,
-                        accountNumber
-                    });
                 }
             } catch (dbErr) {
-                console.error("Prisma POST /api/employees error, using memory fallback:", dbErr);
+                console.error("Prisma POST /api/employees error:", dbErr);
             }
         }
 
-        // In-Memory Fallback
         const newEmpObj = {
             id: empId,
             name: body.name,
@@ -170,17 +158,18 @@ export async function POST(req: Request) {
             breakdown: body.breakdown || null
         };
 
-        const existingIdx = mockEmployees.findIndex(e => e.id === empId || e.name.toLowerCase() === body.name.toLowerCase());
+        const existingIdx = memoryEmployeesStore.findIndex(e => e.id === empId || e.name.toLowerCase() === body.name.toLowerCase());
         if (existingIdx >= 0) {
-            mockEmployees[existingIdx] = { ...mockEmployees[existingIdx], ...newEmpObj };
+            memoryEmployeesStore[existingIdx] = { ...memoryEmployeesStore[existingIdx], ...newEmpObj };
         } else {
-            mockEmployees.push(newEmpObj);
+            memoryEmployeesStore.push(newEmpObj);
         }
+        saveAllToDisk();
 
         return NextResponse.json(newEmpObj);
-    } catch (error) {
+    } catch (error: any) {
         console.error('POST /api/employees error:', error);
-        return NextResponse.json({ error: 'Failed to create employee' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Failed to create employee' }, { status: 500 });
     }
 }
 
@@ -198,12 +187,17 @@ export async function DELETE(req: Request) {
             }
         }
 
-        mockEmployees = mockEmployees.filter(e => e.id !== id);
+        const filtered = memoryEmployeesStore.filter(e => e.id !== id);
+        memoryEmployeesStore.length = 0;
+        memoryEmployeesStore.push(...filtered);
+        saveAllToDisk();
+
         return NextResponse.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
         console.error('DELETE /api/employees error:', error);
-        return NextResponse.json({ error: 'Failed to delete employee' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Failed to delete employee' }, { status: 500 });
     }
 }
+
 
 

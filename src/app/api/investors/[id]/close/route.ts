@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { memoryInvestorsStore, isRealDatabaseConfigured } from '@/lib/store';
+import { memoryInvestorsStore, memoryExpensesStore, isRealDatabaseConfigured, saveAllToDisk } from '@/lib/store';
 
 export async function POST(
     req: NextRequest, 
@@ -111,10 +111,28 @@ export async function POST(
             inv.refundedAmount = Number(refundedAmount);
             inv.refundDate = effectiveRefundDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             inv.closureNotes = closureNotes || '';
+            
+            // Also log to memory expenses
+            const expDisplayId = `EXP-${Date.now().toString().slice(-4)}`;
+            memoryExpensesStore.unshift({
+                id: expDisplayId,
+                rawId: `exp-inv-${Date.now()}`,
+                desc: `Investment Return & Refund - ${inv.name} (${inv.displayId || id})`,
+                category: 'Investor Payout',
+                date: effectiveRefundDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                amount: Number(refundedAmount),
+                status: 'APPROVED',
+                managerName: 'Admin',
+                rawDate: effectiveRefundDate.toISOString(),
+                receiptUrl: null
+            });
+
+            saveAllToDisk();
             return NextResponse.json({ success: true, investor: inv });
         }
 
         if (dbUpdated) {
+            saveAllToDisk();
             return NextResponse.json({ success: true });
         }
 

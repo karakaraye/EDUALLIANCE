@@ -45,7 +45,9 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
         const payouts: any[] = [];
 
             investors.forEach(inv => {
-                const startDate = new Date(inv.rawDate);
+                const dateVal = inv.rawDate || inv.dateInvested;
+                const parsedTimestamp = Date.parse(String(dateVal));
+                const startDate = !isNaN(parsedTimestamp) ? new Date(parsedTimestamp) : new Date();
                 const principal = Number(inv.amountInvested);
                 const rate = Number(inv.interestRate);
                 
@@ -65,7 +67,7 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
                             dueDate: dueDate,
                             dayOfMonth: dueDate.getDate(),
                             amount: currentPayout,
-                            originalId: inv.displayId
+                            originalId: inv.displayId || inv.id
                         });
                     }
                 }
@@ -89,10 +91,6 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
     };
 
     const handleMarkPaid = async (payout: any) => {
-        if (!systemAdminId) {
-            alert("No system administrator context found. Please ensure users exist in the system to act as authorizing managers.");
-            return;
-        }
         setProcessingId(payout.id);
         
         try {
@@ -104,7 +102,7 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
                     amount: payout.amount,
                     category: 'Investor Payout',
                     date: new Date().toISOString(),
-                    managerId: systemAdminId
+                    managerId: systemAdminId || undefined
                 })
             });
 

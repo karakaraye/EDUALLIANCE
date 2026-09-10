@@ -13,11 +13,17 @@ export default function InvestmentCertificatePage() {
 
     useEffect(() => {
         setIsMounted(true);
+        const decodedId = decodeURIComponent(investorId || '');
         fetch('/api/investors')
             .then(res => res.json())
             .then(data => {
                 if (Array.isArray(data)) {
-                    const found = data.find((inv: any) => inv.id === investorId);
+                    const found = data.find((inv: any) => 
+                        inv.id === decodedId ||
+                        inv.displayId === decodedId ||
+                        inv.id.toLowerCase() === decodedId.toLowerCase() ||
+                        (inv.displayId && inv.displayId.toLowerCase() === decodedId.toLowerCase())
+                    );
                     setInvestor(found || null);
                 }
             })

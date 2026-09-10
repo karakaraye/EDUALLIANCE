@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { memoryPayrollStore, memoryExpensesStore, isRealDatabaseConfigured } from '@/lib/store';
+import { memoryPayrollStore, memoryExpensesStore, isRealDatabaseConfigured, saveAllToDisk } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -8,87 +8,94 @@ export { memoryExpensesStore };
 
 export async function GET() {
     try {
-        if (!isRealDatabaseConfigured()) {
-            // In-Memory Fallback Mode: Merge memory Payroll runs into expenses
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const payrollAsExpenses = memoryPayrollStore.map((p: any) => ({
-                id: p.id.substring(0, 8).toUpperCase(),
-                rawId: `pay-exp-${p.id}`,
-                desc: `Monthly Payroll Batch - ${p.date}`,
-                category: 'Payroll',
-                date: p.date,
-                amount: p.amount,
-                status: p.status === 'PAID' ? 'APPROVED' : 'PENDING',
-                managerName: 'HR & Finance',
-                rawDate: new Date().toISOString(),
-                receiptUrl: null
-            }));
+        if (isRealDatabaseConfigured()) {
+            try {
+                const expenses = await prisma.expense.findMany({
+                    include: { manager: true },
+                    orderBy: { date: 'desc' }
+                });
 
-            // Avoid duplicate IDs
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const merged = [...memoryExpensesStore];
-            payrollAsExpenses.forEach(pExp => {
-                if (!merged.some(e => e.rawId === pExp.rawId || e.desc === pExp.desc)) {
-                    merged.unshift(pExp);
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const formatted: any[] = expenses.map(exp => ({
+                    id: exp.id.substring(0, 8).toUpperCase(),
+                    rawId: exp.id,
+                    desc: exp.description,
+                    category: exp.category,
+                    date: new Date(exp.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
+                    amount: exp.amount,
+                    status: exp.status,
+                    managerName: exp.manager?.name || 'Unknown',
+                    rawDate: exp.date,
+                    receiptUrl: exp.receiptUrl
+                }));
+
+                // Fetch payroll periods and include as Payroll Expenses if not already logged
+                try {
+                    const periods = await prisma.payrollPeriod.findMany({
+                        include: { salaries: true },
+                        orderBy: { startDate: 'desc' }
+                    });
+
+                    periods.forEach(p => {
+                        const dateStr = new Date(p.endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+                        const descStr = `Monthly Payroll Batch - ${dateStr}`;
+                        const totalNet = p.salaries.reduce((sum, s) => sum + s.netAmount, 0);
+                        const status = p.salaries[0]?.status === 'PAID' ? 'APPROVED' : 'PENDING';
+
+                        const alreadyLogged = formatted.some(e => e.desc === descStr || e.rawId === `pay-exp-${p.id}`);
+                        if (!alreadyLogged) {
+                            formatted.unshift({
+                                id: p.id.substring(0, 8).toUpperCase(),
+                                rawId: `pay-exp-${p.id}`,
+                                desc: descStr,
+                                category: 'Payroll',
+                                date: dateStr,
+                                amount: totalNet,
+                                status: status,
+                                managerName: 'HR & Finance',
+                                rawDate: p.endDate,
+                                receiptUrl: null
+                            });
+                        }
+                    });
+                } catch (payrollErr) {
+                    console.error("Failed to fetch payroll periods into expenses:", payrollErr);
                 }
-            });
 
-            return NextResponse.json(merged);
+                memoryExpensesStore.length = 0;
+                memoryExpensesStore.push(...formatted);
+                saveAllToDisk();
+
+                return NextResponse.json(formatted);
+            } catch (dbErr) {
+                console.error("Prisma GET /api/expenses error, using disk fallback:", dbErr);
+            }
         }
 
-        const expenses = await prisma.expense.findMany({
-            include: { manager: true },
-            orderBy: { date: 'desc' }
-        });
-
+        // In-Memory / Local file Fallback Mode: Merge memory Payroll runs into expenses
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const formatted: any[] = expenses.map(exp => ({
-            id: exp.id.substring(0, 8).toUpperCase(),
-            rawId: exp.id,
-            desc: exp.description,
-            category: exp.category,
-            date: new Date(exp.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
-            amount: exp.amount,
-            status: exp.status,
-            managerName: exp.manager?.name || 'Unknown',
-            rawDate: exp.date,
-            receiptUrl: exp.receiptUrl
+        const payrollAsExpenses = memoryPayrollStore.map((p: any) => ({
+            id: p.id.substring(0, 8).toUpperCase(),
+            rawId: `pay-exp-${p.id}`,
+            desc: `Monthly Payroll Batch - ${p.date}`,
+            category: 'Payroll',
+            date: p.date,
+            amount: p.amount,
+            status: p.status === 'PAID' ? 'APPROVED' : 'PENDING',
+            managerName: 'HR & Finance',
+            rawDate: new Date().toISOString(),
+            receiptUrl: null
         }));
 
-        // Fetch payroll periods and include as Payroll Expenses if not already logged
-        try {
-            const periods = await prisma.payrollPeriod.findMany({
-                include: { salaries: true },
-                orderBy: { startDate: 'desc' }
-            });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const merged = [...memoryExpensesStore];
+        payrollAsExpenses.forEach(pExp => {
+            if (!merged.some(e => e.rawId === pExp.rawId || e.desc === pExp.desc)) {
+                merged.unshift(pExp);
+            }
+        });
 
-            periods.forEach(p => {
-                const dateStr = new Date(p.endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-                const descStr = `Monthly Payroll Batch - ${dateStr}`;
-                const totalNet = p.salaries.reduce((sum, s) => sum + s.netAmount, 0);
-                const status = p.salaries[0]?.status === 'PAID' ? 'APPROVED' : 'PENDING';
-
-                const alreadyLogged = formatted.some(e => e.desc === descStr || e.rawId === `pay-exp-${p.id}`);
-                if (!alreadyLogged) {
-                    formatted.unshift({
-                        id: p.id.substring(0, 8).toUpperCase(),
-                        rawId: `pay-exp-${p.id}`,
-                        desc: descStr,
-                        category: 'Payroll',
-                        date: dateStr,
-                        amount: totalNet,
-                        status: status,
-                        managerName: 'HR & Finance',
-                        rawDate: p.endDate,
-                        receiptUrl: null
-                    });
-                }
-            });
-        } catch (payrollErr) {
-            console.error("Failed to fetch payroll periods into expenses:", payrollErr);
-        }
-
-        return NextResponse.json(formatted);
+        return NextResponse.json(merged);
     } catch (error) {
         console.error('GET /api/expenses error:', error);
         return NextResponse.json(memoryExpensesStore);
@@ -100,9 +107,11 @@ export async function POST(req: NextRequest) {
         const body = await req.json();
         const { amount, category, description, date, managerId, receiptUrl } = body;
 
+        let expenseId = `exp-${Date.now()}`;
+        const expDisplayId = `EXP-${Date.now().toString().slice(-4)}`;
+
         if (process.env.DATABASE_URL) {
             try {
-                // Ensure manager user exists if specified
                 let validManagerId = managerId;
                 if (validManagerId) {
                     const mgr = await prisma.user.findUnique({ where: { id: String(validManagerId) } });
@@ -123,28 +132,24 @@ export async function POST(req: NextRequest) {
                 const expense = await prisma.expense.create({
                     data: {
                         amount: Number(amount),
-                        category: String(category),
-                        description: String(description),
+                        category: String(category || 'General'),
+                        description: String(description || 'Expense'),
                         date: date ? new Date(date) : new Date(),
                         managerId: String(validManagerId),
                         receiptUrl: receiptUrl ? String(receiptUrl) : null,
                         status: 'APPROVED'
                     }
                 });
-
-                return NextResponse.json({ success: true, expenseId: expense.id });
+                expenseId = expense.id;
             } catch (dbErr) {
-                console.error("Prisma POST /api/expenses error, using memory fallback:", dbErr);
+                console.error("Prisma POST /api/expenses error:", dbErr);
             }
         }
 
-        // Memory Store Fallback
-        const expId = `EXP-${Date.now().toString().slice(-4)}`;
-        const rawId = `exp-${Date.now()}`;
         const newExp = {
-            id: expId,
-            rawId,
-            desc: description,
+            id: expDisplayId,
+            rawId: expenseId,
+            desc: description || 'Expense',
             category: category || 'Other',
             date: date ? new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today',
             amount: Number(amount),
@@ -153,11 +158,14 @@ export async function POST(req: NextRequest) {
             rawDate: date || new Date().toISOString(),
             receiptUrl: receiptUrl || null
         };
+
         memoryExpensesStore.unshift(newExp);
-        return NextResponse.json({ success: true, expenseId: rawId });
-    } catch (error) {
+        saveAllToDisk();
+
+        return NextResponse.json({ success: true, expenseId });
+    } catch (error: any) {
         console.error('POST /api/expenses error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
     }
 }
 
@@ -168,7 +176,7 @@ export async function PUT(req: NextRequest) {
 
         if (process.env.DATABASE_URL) {
             try {
-                const updated = await prisma.expense.update({
+                await prisma.expense.update({
                     where: { id },
                     data: {
                         amount: amount !== undefined ? Number(amount) : undefined,
@@ -179,13 +187,12 @@ export async function PUT(req: NextRequest) {
                         receiptUrl: receiptUrl !== undefined ? receiptUrl : undefined
                     }
                 });
-                return NextResponse.json({ success: true, expense: updated });
             } catch (dbErr) {
-                console.error("Prisma PUT /api/expenses error, using memory fallback:", dbErr);
+                console.error("Prisma PUT /api/expenses error, updating memory fallback:", dbErr);
             }
         }
 
-        // Memory Fallback
+        // Persistent file store update
         const exp = memoryExpensesStore.find(e => e.rawId === id || e.id === id);
         if (exp) {
             if (amount !== undefined) exp.amount = Number(amount);
@@ -194,11 +201,12 @@ export async function PUT(req: NextRequest) {
             if (status) exp.status = status;
             if (receiptUrl !== undefined) exp.receiptUrl = receiptUrl;
         }
+        saveAllToDisk();
 
         return NextResponse.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
         console.error('PUT /api/expenses error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
     }
 }
 
@@ -220,11 +228,13 @@ export async function DELETE(req: NextRequest) {
         const filteredExp = memoryExpensesStore.filter(e => e.rawId !== id && e.id !== id);
         memoryExpensesStore.length = 0;
         memoryExpensesStore.push(...filteredExp);
+        saveAllToDisk();
 
         return NextResponse.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
         console.error('DELETE /api/expenses error:', error);
-        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+        return NextResponse.json({ error: error?.message || 'Internal Server Error' }, { status: 500 });
     }
 }
+
 

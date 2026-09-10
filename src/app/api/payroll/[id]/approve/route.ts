@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { memoryPayrollStore } from '../../route';
+import { memoryPayrollStore, saveAllToDisk } from '@/lib/store';
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -33,25 +33,27 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
                             description: `Monthly Payroll - ${new Date(period.endDate).toLocaleDateString('default', { month: 'short', year: 'numeric' })}`
                         }
                     }).catch(err => console.error('Failed to log payroll ledger expense:', err));
-
-                    return NextResponse.json({ success: true });
                 }
             } catch (dbErr) {
                 console.error("Prisma PATCH approve error, falling back to memory store:", dbErr);
             }
         }
 
-        // Memory Store Fallback
+        // Memory Store Update
         const run = memoryPayrollStore.find(p => p.id === periodId);
         if (run) {
             run.status = 'PAID';
-            return NextResponse.json({ success: true, run });
+            if (Array.isArray(run.details)) {
+                run.details.forEach((d: any) => d.status = 'PAID');
+            }
         }
+        saveAllToDisk();
 
-        return NextResponse.json({ success: true });
+        return NextResponse.json({ success: true, run });
     } catch (error) {
         console.error('Approve Payroll Error:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
+
 

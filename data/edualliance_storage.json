@@ -1,7 +1,41 @@
 {
-  "investors": [],
+  "investors": [
+    {
+      "id": "f6337c54-920c-442a-b5fe-796e1751311c",
+      "displayId": "js",
+      "name": "kara",
+      "address": "as",
+      "phone": null,
+      "bankName": null,
+      "accountNumber": null,
+      "amountInvested": 20000,
+      "interestRate": 5,
+      "tenorMonths": 12,
+      "dateInvested": "Aug 24, 2026",
+      "rawDate": "2026-08-24T00:00:00.000Z",
+      "status": "CLOSED",
+      "refundedAmount": null,
+      "refundDate": null,
+      "closureNotes": null,
+      "payouts": [],
+      "totalPaid": 0
+    }
+  ],
   "loans": [],
-  "expenses": [],
+  "expenses": [
+    {
+      "id": "EXP-2175",
+      "rawId": "f337458b-bb82-4730-a5c9-89aa6ee82733",
+      "desc": "Auto-Verified Operational Expense",
+      "category": "Utilities",
+      "date": "Sep 10, 2026",
+      "amount": 45000,
+      "status": "APPROVED",
+      "managerName": "Admin",
+      "rawDate": "2026-09-10T05:40:10.528Z",
+      "receiptUrl": null
+    }
+  ],
   "payroll": [],
   "employees": [
     {
