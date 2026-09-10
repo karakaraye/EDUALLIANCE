@@ -16,22 +16,6 @@ export default function PrintPayrollPage() {
 
     useEffect(() => {
         setIsMounted(true);
-        const data = localStorage.getItem(`payroll_details_${id}`);
-        const monthData = localStorage.getItem(`payroll_month_${id}`);
-        
-        if (data) {
-            try {
-                const parsed = JSON.parse(data);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    setEmployees(parsed);
-                    if (monthData) setMonth(monthData);
-                    setTimeout(() => window.print(), 600);
-                    return;
-                }
-            } catch (e) {}
-        }
-
-        // Fetch from PostgreSQL API for other devices
         fetch(`/api/payroll/${id}`)
             .then(res => res.json())
             .then(resData => {
@@ -41,7 +25,7 @@ export default function PrintPayrollPage() {
                     setTimeout(() => window.print(), 600);
                 }
             })
-            .catch(err => console.error("Failed to load payroll print data from API:", err));
+            .catch(err => console.error("Failed to load payroll print data from Supabase API:", err));
     }, [id]);
 
     const formatCurrency = (amount: number) => {

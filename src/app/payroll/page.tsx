@@ -59,11 +59,6 @@ export default function PayrollPage() {
         try {
             const res = await fetch(`/api/payroll/${id}`, { method: 'DELETE' });
             if (res.ok) {
-                try {
-                    localStorage.removeItem(`payroll_details_${id}`);
-                    localStorage.removeItem(`payroll_month_${id}`);
-                } catch (e) {}
-
                 if (selectedRunDetails && selectedRunDetails.id === id) {
                     setSelectedRunDetails(null);
                 }
@@ -84,43 +79,17 @@ export default function PayrollPage() {
         setLoadingDetails(true);
         setSelectedRunDetails(null);
 
-        // Try local storage first
-        let localDetails: any[] | null = null;
-        let localMonth: string | null = null;
-        try {
-            const savedData = localStorage.getItem(`payroll_details_${run.id}`);
-            const savedMonth = localStorage.getItem(`payroll_month_${run.id}`);
-            if (savedData) localDetails = JSON.parse(savedData);
-            if (savedMonth) localMonth = savedMonth;
-        } catch (err) {
-            console.error('Error reading localStorage for payroll draft:', err);
-        }
-
         try {
             const res = await fetch(`/api/payroll/${run.id}`);
             if (res.ok) {
                 const apiData = await res.json();
                 setSelectedRunDetails(apiData);
-            } else if (localDetails) {
-                setSelectedRunDetails({
-                    ...run,
-                    month: localMonth || run.date,
-                    details: localDetails
-                });
             } else {
                 setSelectedRunDetails(run);
             }
         } catch (err) {
-            console.error('Error fetching payroll details:', err);
-            if (localDetails) {
-                setSelectedRunDetails({
-                    ...run,
-                    month: localMonth || run.date,
-                    details: localDetails
-                });
-            } else {
-                setSelectedRunDetails(run);
-            }
+            console.error('Error fetching payroll details from Supabase:', err);
+            setSelectedRunDetails(run);
         } finally {
             setLoadingDetails(false);
         }

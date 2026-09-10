@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { PayrollEntryForm } from '@/components/forms/PayrollEntryForm';
-import { round2 } from '@/utils/payroll-utils';
+import { round2, calculatePayroll } from '@/utils/payroll-utils';
 
 export default function RunPayrollPage() {
     const router = useRouter();
@@ -17,18 +17,31 @@ export default function RunPayrollPage() {
 
     useEffect(() => {
         setIsMounted(true);
-        // Load saved roster template from persistent storage
-        try {
-            const savedRosterStr = localStorage.getItem('saved_payroll_roster');
-            if (savedRosterStr) {
-                const savedRoster = JSON.parse(savedRosterStr);
-                if (Array.isArray(savedRoster) && savedRoster.length > 0) {
-                    setEmployees(savedRoster);
+        // Load active staff roster directly from Supabase API
+        fetch('/api/employees')
+            .then(res => res.json())
+            .then(data => {
+                if (Array.isArray(data) && data.length > 0) {
+                    const list = data.map((emp: any) => {
+                        const baseSalary = Number(emp.basicSalary) || 0;
+                        const allowances = emp.allowancesList || { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
+                        const breakdown = calculatePayroll(baseSalary, allowances);
+                        return {
+                            employeeId: emp.id,
+                            employeeName: emp.name,
+                            baseSalary,
+                            allowancesList: allowances,
+                            bankName: emp.bankName || '',
+                            accountNumber: emp.accountNumber || '',
+                            breakdown
+                        };
+                    });
+                    setEmployees(list);
                 }
-            }
-        } catch (e) {
-            console.error('Failed to load saved payroll roster:', e);
-        }
+            })
+            .catch(e => {
+                console.error('Failed to load employees from Supabase:', e);
+            });
     }, []);
 
     const formatCurrency = (amount: number) => {
@@ -39,39 +52,27 @@ export default function RunPayrollPage() {
     const handleAddEmployee = (data: any) => {
         setErrorMessage(null);
         setEmployees(prev => {
-            // Update existing or add new
             const existingIdx = prev.findIndex(e => e.employeeId === data.employeeId || e.employeeName.toLowerCase() === data.employeeName.toLowerCase());
-            let updated;
             if (existingIdx >= 0) {
-                updated = [...prev];
+                const updated = [...prev];
                 updated[existingIdx] = data;
+                return updated;
             } else {
-                updated = [...prev, data];
+                return [...prev, data];
             }
-            try {
-                localStorage.setItem('saved_payroll_roster', JSON.stringify(updated));
-            } catch (e) {
-                console.error('Failed to save payroll roster:', e);
-            }
-            return updated;
         });
     };
 
     const handleRemoveEmployee = async (index: number) => {
         const empToRemove = employees[index];
-        if (empToRemove && !window.confirm(`Are you sure you want to delete ${empToRemove.employeeName} from the master payroll roster?`)) {
+        if (empToRemove && !window.confirm(`Are you sure you want to delete ${empToRemove.employeeName} from the roster?`)) {
             return;
         }
 
         const updated = employees.filter((_, i) => i !== index);
         setEmployees(updated);
-        try {
-            localStorage.setItem('saved_payroll_roster', JSON.stringify(updated));
-            if (empToRemove?.employeeId) {
-                await fetch(`/api/employees?id=${empToRemove.employeeId}`, { method: 'DELETE' }).catch(() => {});
-            }
-        } catch (e) {
-            console.error('Failed to update roster on delete:', e);
+        if (empToRemove?.employeeId) {
+            await fetch(`/api/employees?id=${empToRemove.employeeId}`, { method: 'DELETE' }).catch(() => {});
         }
     };
 
@@ -100,10 +101,6 @@ export default function RunPayrollPage() {
             const resData = await response.json();
 
             if (response.ok) {
-                if (resData.periodId) {
-                    localStorage.setItem(`payroll_details_${resData.periodId}`, JSON.stringify(employees));
-                    localStorage.setItem(`payroll_month_${resData.periodId}`, payrollMonth);
-                }
                 router.push('/payroll');
                 router.refresh();
             } else {
