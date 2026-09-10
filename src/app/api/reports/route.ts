@@ -198,8 +198,8 @@ export async function GET() {
                         if (!seenIds.has(repId)) {
                             seenIds.add(repId);
                             const paymentDueDate = new Date(
-                                disburseDateObj.getFullYear(), 
-                                disburseDateObj.getMonth() + monthNum, 
+                                disburseDateObj.getFullYear(),
+                                disburseDateObj.getMonth() + monthNum,
                                 disburseDateObj.getDate()
                             );
                             ledgerEntries.push({

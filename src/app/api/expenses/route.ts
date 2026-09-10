@@ -211,7 +211,7 @@ export async function DELETE(req: NextRequest) {
 
         if (process.env.DATABASE_URL) {
             try {
-                await prisma.expense.delete({ where: { id } }).catch(() => {});
+                await prisma.expense.delete({ where: { id } }).catch(() => { });
             } catch (dbErr) {
                 console.error("Prisma DELETE /api/expenses error:", dbErr);
             }

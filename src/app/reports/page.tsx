@@ -77,7 +77,7 @@ export default function ReportsPage() {
         let totalLoanDisbursed = 0;
         let totalExpectedLoanRevenue = 0;
         let totalIncomeCollected = 0;
-        
+
         filteredLedger.forEach(entry => {
             if (entry.type === 'Loan') {
                 totalLoanDisbursed += entry.amount;
@@ -252,13 +252,12 @@ export default function ReportsPage() {
                                                 <td className="px-6 py-4 text-xs text-slate-400">{formatDate(entry.date)}</td>
                                                 <td className="px-6 py-4 text-xs font-mono text-slate-500">{entry.id}</td>
                                                 <td className="px-6 py-4">
-                                                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border ${
-                                                        entry.type === 'Loan' ? 'bg-brand-teal/10 text-brand-teal border-brand-teal/20' :
-                                                        entry.type === 'Income' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                                                        entry.type === 'Expense' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
-                                                        entry.type === 'Payroll' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' :
-                                                        'bg-purple-500/10 text-purple-400 border-purple-500/20'
-                                                    }`}>
+                                                    <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border ${entry.type === 'Loan' ? 'bg-brand-teal/10 text-brand-teal border-brand-teal/20' :
+                                                            entry.type === 'Income' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                                                                entry.type === 'Expense' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
+                                                                    entry.type === 'Payroll' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' :
+                                                                        'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                                                        }`}>
                                                         {entry.type}
                                                     </span>
                                                 </td>

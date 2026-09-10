@@ -1,0 +1,73 @@
+{
+  "investors": [],
+  "loans": [],
+  "expenses": [],
+  "payroll": [],
+  "employees": [
+    {
+      "id": "emp-1",
+      "name": "Mr Moses Celestine",
+      "email": "mosescelestine@edualliance.com",
+      "basicSalary": 85000,
+      "allowances": 0,
+      "allowancesList": {
+        "housing": 0,
+        "transport": 0,
+        "lunch": 0,
+        "wardrobe": 0,
+        "education": 0
+      },
+      "bankName": "",
+      "accountNumber": ""
+    },
+    {
+      "id": "emp-2",
+      "name": "Mrs Oduola Blessing",
+      "email": "oduolablessing@edualliance.com",
+      "basicSalary": 85000,
+      "allowances": 0,
+      "allowancesList": {
+        "housing": 0,
+        "transport": 0,
+        "lunch": 0,
+        "wardrobe": 0,
+        "education": 0
+      },
+      "bankName": "",
+      "accountNumber": ""
+    },
+    {
+      "id": "emp-3",
+      "name": "Mrs Obebe Margaret",
+      "email": "obebemargaret@edualliance.com",
+      "basicSalary": 85000,
+      "allowances": 0,
+      "allowancesList": {
+        "housing": 0,
+        "transport": 0,
+        "lunch": 0,
+        "wardrobe": 0,
+        "education": 0
+      },
+      "bankName": "",
+      "accountNumber": ""
+    },
+    {
+      "id": "emp-4",
+      "name": "Mr Uchenna Victor Chekwube",
+      "email": "uchennavictor@edualliance.com",
+      "basicSalary": 85000,
+      "allowances": 0,
+      "allowancesList": {
+        "housing": 0,
+        "transport": 0,
+        "lunch": 0,
+        "wardrobe": 0,
+        "education": 0
+      },
+      "bankName": "",
+      "accountNumber": ""
+    }
+  ],
+  "ledger": []
+}

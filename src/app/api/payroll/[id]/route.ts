@@ -25,8 +25,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
                         let allowancesObj: any = { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
                         if (s.employee?.allowances) {
                             try {
-                                const parsed = typeof s.employee.allowances === 'string' 
-                                    ? JSON.parse(s.employee.allowances) 
+                                const parsed = typeof s.employee.allowances === 'string'
+                                    ? JSON.parse(s.employee.allowances)
                                     : s.employee.allowances;
                                 if (typeof parsed === 'object' && parsed !== null) {
                                     allowancesObj = { ...allowancesObj, ...parsed };
@@ -124,7 +124,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
                         category: 'Payroll',
                         description: { contains: id }
                     }
-                }).catch(() => {});
+                }).catch(() => { });
             } catch (dbErr) {
                 console.error("DELETE /api/payroll/[id] DB error:", dbErr);
             }

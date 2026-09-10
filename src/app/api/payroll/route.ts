@@ -136,7 +136,7 @@ export async function POST(req: NextRequest) {
                 // 4. Log Expense entry
                 const totalNet = round2(salaryData.reduce((sum, s) => sum + s.netAmount, 0));
                 const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-                
+
                 let adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
                 if (!adminUser) adminUser = await prisma.user.findFirst();
                 if (!adminUser) {

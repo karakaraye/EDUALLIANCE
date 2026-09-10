@@ -104,7 +104,7 @@ export async function POST(req: Request) {
     try {
         const body = await req.json();
         if (!body.name) return NextResponse.json({ error: 'Name is required' }, { status: 400 });
-        
+
         const empId = body.id || `emp-${Date.now()}`;
         const dummyEmail = body.email || `${body.name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}-${Date.now()}@edualliance.test`;
         const basicSalary = Number(body.basicSalary || body.baseSalary || 0);

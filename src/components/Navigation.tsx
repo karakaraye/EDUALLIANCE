@@ -23,9 +23,9 @@ export const Navigation = () => {
             document.documentElement.classList.remove('dark');
             setIsDarkMode(false);
         }
-        
+
         fetchAlerts();
-        
+
         // Close dropdown on outside click
         const handleClickOutside = (e: MouseEvent) => {
             const target = e.target as HTMLElement;
@@ -43,17 +43,17 @@ export const Navigation = () => {
             const rawLoans = localStorage.getItem('edualliance_loans');
             const rawInvestors = localStorage.getItem('edualliance_investors');
             const rawExpenses = localStorage.getItem('edualliance_expenses');
-            
+
             const loansRes = rawLoans ? JSON.parse(rawLoans) : [];
             const investorsRes = rawInvestors ? JSON.parse(rawInvestors) : [];
             const expensesRes = rawExpenses ? JSON.parse(rawExpenses) : [];
 
             const alerts: any[] = [];
-            
+
             // Standardize today to midnight
             const today = new Date();
-            today.setHours(0,0,0,0);
-            
+            today.setHours(0, 0, 0, 0);
+
             // Current day + 3 days ahead
             const limitDate = new Date(today);
             limitDate.setDate(limitDate.getDate() + 3);
@@ -66,18 +66,18 @@ export const Navigation = () => {
                     const duration = Number(loan.durationMonths) || 12;
                     const startDate = new Date(loan.disburseDate);
                     const monthlyPayment = Number(loan.amount) / duration;
-                    
+
                     for (let i = 1; i <= duration; i++) {
                         const dueDate = new Date(startDate.getFullYear(), startDate.getMonth() + i, startDate.getDate());
-                        dueDate.setHours(0,0,0,0);
-                        
+                        dueDate.setHours(0, 0, 0, 0);
+
                         if (dueDate >= today && dueDate <= limitDate) {
                             // Check if this specific month index is paid
                             const rec = loan.repayments && loan.repayments[i];
                             let amountPaid = 0;
                             if (rec === true) amountPaid = monthlyPayment;
                             else if (typeof rec === 'number') amountPaid = rec;
-                            
+
                             const isPaid = amountPaid >= monthlyPayment - 0.01;
 
                             if (!isPaid) {
@@ -102,11 +102,11 @@ export const Navigation = () => {
                     const principal = Number(inv.amountInvested);
                     const rate = Number(inv.interestRate);
                     const monthlyProfit = principal * (rate / 100);
-                    
+
                     for (let i = 1; i <= 12; i++) {
                         const dueDate = new Date(startRawDate.getFullYear(), startRawDate.getMonth() + i, startRawDate.getDate());
-                        dueDate.setHours(0,0,0,0);
-                        
+                        dueDate.setHours(0, 0, 0, 0);
+
                         if (dueDate >= today && dueDate <= limitDate) {
                             // Monthly payout: only profit for 1-11, principal + profit for 12.
                             const currentPayout = (i === 12) ? (principal + monthlyProfit) : monthlyProfit;
@@ -129,7 +129,7 @@ export const Navigation = () => {
                 });
             }
 
-            alerts.sort((a,b) => a.date.getTime() - b.date.getTime());
+            alerts.sort((a, b) => a.date.getTime() - b.date.getTime());
             setNotifications(alerts);
 
         } catch (e) {
@@ -236,7 +236,7 @@ export const Navigation = () => {
                     />
                 </div>
 
-                <button 
+                <button
                     onClick={toggleTheme}
                     className="flex justify-center items-center size-10 rounded-full border border-border-subtle bg-panel hover:opacity-80 text-strong shadow-sm transition-all"
                     title="Toggle Theme"
@@ -248,7 +248,7 @@ export const Navigation = () => {
 
                 {/* Notifications Bell Tracker */}
                 <div className="relative notif-dropdown">
-                    <button 
+                    <button
                         onClick={() => setShowDropdown(!showDropdown)}
                         className="flex justify-center items-center size-10 rounded-full border border-border-subtle bg-panel hover:bg-slate-800 text-strong shadow-sm transition-all relative ml-2 mr-2"
                         title="Alerts & Notifications"
@@ -263,17 +263,17 @@ export const Navigation = () => {
                         <div className="absolute top-14 right-0 w-80 bg-panel border border-border-subtle rounded-xl shadow-2xl p-4 z-50 animate-in slide-in-from-top-2">
                             <div className="flex justify-between items-center mb-4 border-b border-border-subtle pb-3">
                                 <h3 className="text-sm font-black text-strong flex items-center gap-2">
-                                    <span className="material-symbols-outlined text-red-500 text-[18px]">warning</span> 
+                                    <span className="material-symbols-outlined text-red-500 text-[18px]">warning</span>
                                     Upcoming Approaching Actions
                                 </h3>
                                 <span className="text-xs font-bold text-slate-500 bg-surface px-2 py-0.5 rounded-md">{notifications.length}</span>
                             </div>
-                            
+
                             <div className="max-h-96 overflow-y-auto pr-1 flex flex-col gap-3">
                                 {notifications.length === 0 ? (
                                     <div className="flex flex-col items-center justify-center py-8 text-slate-500 gap-2">
                                         <span className="material-symbols-outlined text-4xl opacity-50">task_alt</span>
-                                        <p className="text-xs font-bold italic text-center">No pending financial maneuvers due<br/> within the 3-day projection.</p>
+                                        <p className="text-xs font-bold italic text-center">No pending financial maneuvers due<br /> within the 3-day projection.</p>
                                     </div>
                                 ) : (
                                     notifications.map((alert, idx) => (
@@ -300,11 +300,11 @@ export const Navigation = () => {
                         className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10 ring-1 ring-border-subtle ring-offset-2 ring-offset-surface cursor-pointer"
                         style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuBmlfkXIUB8Aqf1awBccTMIhK_rES2fLtpZ1rMXh9UYdLj38CWKDvUvqkhEmtzCshdqpW2AjLYJgbTc_ILMTkIYUXoDQbeHDi1zWOOvg7JXBXpxbJISeheRc_EWz603tp0pFfJXKOkMgWuSnw5q8zUHQAlKVouccVnqLHTOk09hXIfQrkAVDiWTWKDGNcOg1wYM0rH0WkFKOpwxnO07PXcAyVjI0t6vF2Tj7xffhJ2UoNvxfjoDb_7__1G0guR9O3rBsTmz3D0ePOSw")' }}>
                     </div>
-                    <button 
-                        onClick={() => { 
-                            localStorage.removeItem('edualliance_role'); 
-                            sessionStorage.removeItem('edualliance_role'); 
-                            window.location.href='/?logout=true'; 
+                    <button
+                        onClick={() => {
+                            localStorage.removeItem('edualliance_role');
+                            sessionStorage.removeItem('edualliance_role');
+                            window.location.href = '/?logout=true';
                         }}
                         className="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors ml-1"
                     >

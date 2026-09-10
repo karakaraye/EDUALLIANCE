@@ -40,7 +40,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json();
-        
+
         let loanId = String(body.id || '').trim();
         if (!loanId) {
             loanId = `LN/ED/${Math.floor(Math.random() * 9000 + 1000)}`;
@@ -123,8 +123,8 @@ export async function POST(req: NextRequest) {
         }
 
         const parsedDate = body.disburseDate ? new Date(body.disburseDate) : new Date();
-        const formattedDate = !isNaN(parsedDate.getTime()) 
-            ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' }) 
+        const formattedDate = !isNaN(parsedDate.getTime())
+            ? parsedDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
             : 'Aug 19, 2026';
 
         const newLoanObj = {
