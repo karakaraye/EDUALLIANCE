@@ -10,6 +10,7 @@ export default function RunPayrollPage() {
     const router = useRouter();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [employees, setEmployees] = useState<any[]>([]);
+    const [editingEmployee, setEditingEmployee] = useState<any | null>(null);
     const [isMounted, setIsMounted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [payrollMonth, setPayrollMonth] = useState('');
@@ -61,6 +62,7 @@ export default function RunPayrollPage() {
                 return [...prev, data];
             }
         });
+        setEditingEmployee(null);
     };
 
     const handleRemoveEmployee = async (index: number) => {
@@ -168,11 +170,17 @@ export default function RunPayrollPage() {
                         <div className="bg-panel border border-border-subtle rounded-2xl overflow-hidden">
                             <div className="p-4 border-b border-border-subtle bg-main/20">
                                 <h3 className="text-sm font-bold text-strong flex items-center gap-2">
-                                    <span className="material-symbols-outlined text-brand-teal text-[18px]">person_add</span>
-                                    Add Employee
+                                    <span className="material-symbols-outlined text-brand-teal text-[18px]">
+                                        {editingEmployee ? 'edit' : 'person_add'}
+                                    </span>
+                                    {editingEmployee ? 'Edit Employee Entry' : 'Add Employee'}
                                 </h3>
                             </div>
-                            <PayrollEntryForm onSave={handleAddEmployee} />
+                            <PayrollEntryForm 
+                                initialData={editingEmployee} 
+                                onSave={handleAddEmployee} 
+                                onCancelEdit={() => setEditingEmployee(null)} 
+                            />
                         </div>
                     </div>
 
@@ -222,12 +230,12 @@ export default function RunPayrollPage() {
                                                 <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Employee</th>
                                                 <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Gross Base</th>
                                                 <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Net Take-Home</th>
-                                                <th className="px-5 py-3 w-[60px]"></th>
+                                                <th className="px-5 py-3 w-[90px] text-right">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-border-subtle">
                                             {employees.map((emp, idx) => (
-                                                <tr key={idx} className="hover:bg-white/[0.02]">
+                                                <tr key={idx} className={`hover:bg-white/[0.02] transition-colors ${editingEmployee?.employeeId === emp.employeeId ? 'bg-brand-teal/[0.05] border-l-2 border-brand-teal' : ''}`}>
                                                     <td className="px-5 py-4">
                                                         <div className="flex flex-col items-start gap-1">
                                                             <span className="text-sm font-bold text-strong">{emp.employeeName}</span>
@@ -239,12 +247,22 @@ export default function RunPayrollPage() {
                                                     <td className="px-5 py-4 text-sm text-slate-400">{formatCurrency(emp.breakdown.gross)}</td>
                                                     <td className="px-5 py-4 text-sm font-black text-brand-teal text-right">{formatCurrency(emp.breakdown.net)}</td>
                                                     <td className="px-5 py-4 text-right">
-                                                        <button 
-                                                            onClick={() => handleRemoveEmployee(idx)}
-                                                            className="text-red-400 hover:text-red-300 opacity-50 hover:opacity-100 transition-opacity"
-                                                        >
-                                                            <span className="material-symbols-outlined text-[18px]">delete</span>
-                                                        </button>
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <button 
+                                                                onClick={() => setEditingEmployee(emp)}
+                                                                className={`p-1.5 rounded transition-colors ${editingEmployee?.employeeId === emp.employeeId ? 'text-brand-teal bg-brand-teal/20' : 'text-slate-400 hover:text-brand-teal hover:bg-white/5'}`}
+                                                                title="Edit Employee Entry"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[18px]">edit</span>
+                                                            </button>
+                                                            <button 
+                                                                onClick={() => handleRemoveEmployee(idx)}
+                                                                className="text-red-400 hover:text-red-300 opacity-50 hover:opacity-100 transition-opacity p-1.5 rounded hover:bg-red-500/10"
+                                                                title="Remove Employee"
+                                                            >
+                                                                <span className="material-symbols-outlined text-[18px]">delete</span>
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))}

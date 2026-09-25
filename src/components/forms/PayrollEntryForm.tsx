@@ -8,9 +8,11 @@ import { calculatePayroll } from '@/utils/payroll-utils';
 interface PayrollEntryFormProps {
     onClose?: () => void;
     onSave?: (data: any) => void;
+    initialData?: any;
+    onCancelEdit?: () => void;
 }
 
-export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onSave }) => {
+export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onSave, initialData, onCancelEdit }) => {
     const [employees, setEmployees] = useState<any[]>([]);
     const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
@@ -44,6 +46,25 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                 setLoading(false);
             });
     }, []);
+
+    useEffect(() => {
+        if (initialData) {
+            setSelectedEmployeeId(initialData.employeeId || '');
+            setSearchTerm(initialData.employeeName || '');
+            setBaseSalary(initialData.baseSalary !== undefined ? String(initialData.baseSalary) : '0');
+            if (initialData.allowancesList) {
+                setAllowances(initialData.allowancesList);
+            } else {
+                setAllowances({ housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 });
+            }
+            setPensionAmount(initialData.pensionAmount !== undefined ? String(initialData.pensionAmount) : (initialData.breakdown?.pension !== undefined ? String(initialData.breakdown.pension) : '0'));
+            setPayeAmount(initialData.payeAmount !== undefined ? String(initialData.payeAmount) : (initialData.breakdown?.paye !== undefined ? String(initialData.breakdown.paye) : '0'));
+            setBankName(initialData.bankName || '');
+            setAccountNumber(initialData.accountNumber || '');
+            setBreakdown(initialData.breakdown || null);
+            setIsDropdownOpen(false);
+        }
+    }, [initialData]);
 
     const filteredEmployees = employees.filter(emp => emp.name.toLowerCase().includes(searchTerm.toLowerCase()));
 
@@ -149,11 +170,12 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
     };
 
     const handleSave = async () => {
-        if (onSave && breakdown && selectedEmployeeId) {
-            const empInfo = employees.find(e => e.id === selectedEmployeeId);
-            const employeeName = empInfo?.name || searchTerm || 'Unknown';
+        if (onSave && breakdown && (selectedEmployeeId || initialData?.employeeId)) {
+            const empId = selectedEmployeeId || initialData?.employeeId;
+            const empInfo = employees.find(e => e.id === empId);
+            const employeeName = empInfo?.name || searchTerm || initialData?.employeeName || 'Unknown';
             const payload = {
-                employeeId: selectedEmployeeId,
+                employeeId: empId,
                 employeeName: employeeName,
                 baseSalary: Number(baseSalary),
                 allowancesList: allowances,
@@ -172,7 +194,7 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        id: selectedEmployeeId,
+                        id: empId,
                         name: employeeName,
                         basicSalary: Number(baseSalary),
                         allowancesList: allowances,
@@ -196,6 +218,7 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
             setBankName('');
             setAccountNumber('');
             setBreakdown(null);
+            if (onCancelEdit) onCancelEdit();
         }
     };
 
@@ -205,6 +228,35 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
 
     return (
         <div className="payroll-form-wrapper">
+            {initialData && (
+                <div className="mb-4 p-3 bg-brand-teal/10 border border-brand-teal/30 rounded-xl flex items-center justify-between animate-in fade-in">
+                    <div className="flex items-center gap-2">
+                        <span className="material-symbols-outlined text-brand-teal text-[18px]">edit</span>
+                        <div className="text-xs font-bold text-strong">
+                            Editing: <span className="text-brand-teal">{initialData.employeeName}</span>
+                        </div>
+                    </div>
+                    {onCancelEdit && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSelectedEmployeeId('');
+                                setSearchTerm('');
+                                setBaseSalary('');
+                                setPensionAmount('0');
+                                setPayeAmount('0');
+                                setBankName('');
+                                setAccountNumber('');
+                                setBreakdown(null);
+                                onCancelEdit();
+                            }}
+                            className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-white px-2 py-1 rounded bg-white/5 hover:bg-white/10 transition-colors"
+                        >
+                            Cancel Edit
+                        </button>
+                    )}
+                </div>
+            )}
             <form onSubmit={handleCalculate} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1 relative">
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Select Employee</label>
@@ -400,7 +452,7 @@ export const PayrollEntryForm: React.FC<PayrollEntryFormProps> = ({ onClose, onS
                     </div>
                     
                     <Button variant="secondary" fullWidth className="mt-4" onClick={handleSave}>
-                        Add to Batch Roster
+                        {initialData ? 'Update in Batch Roster' : 'Add to Batch Roster'}
                     </Button>
                 </div>
             )}

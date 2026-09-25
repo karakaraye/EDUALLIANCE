@@ -64,7 +64,8 @@ export default function DashboardPage() {
     
     // Annual Income
     const annualIncome = loans.reduce((sum: number, l: any) => {
-        const oneOffFee = Number(l.amount) * 0.065;
+        const oneOffRate = l.oneOffRate !== undefined ? Number(l.oneOffRate) : (l.repayments?.oneOffRate !== undefined ? Number(l.repayments.oneOffRate) : 6.5);
+        const oneOffFee = Number(l.amount) * (oneOffRate / 100);
         const interestEarned = Number(l.amount) * (Number(l.rate) / 100) * Number(l.durationMonths);
         return sum + oneOffFee + interestEarned;
     }, 0);
@@ -88,6 +89,7 @@ export default function DashboardPage() {
                 description: `Loan Disbursement to ${loan.name}`,
                 category: loan.loanType || 'Business Loan',
                 amount: Number(loan.amount),
+                oneOffRate: loan.oneOffRate !== undefined ? Number(loan.oneOffRate) : (loan.repayments?.oneOffRate !== undefined ? Number(loan.repayments.oneOffRate) : 6.5),
                 date: loan.disburseDate ? new Date(loan.disburseDate).toISOString() : new Date().toISOString(),
                 status: loan.status
             });
@@ -148,7 +150,10 @@ export default function DashboardPage() {
             const d = new Date(t.date);
             return d.getMonth() === m.month && d.getFullYear() === m.year;
         });
-        const income = txns.filter(t => t.type === 'Loan' || t.type === 'Income').reduce((sum, t) => sum + (Number(t.amount) * 0.065), 0);
+        const income = txns.filter(t => t.type === 'Loan' || t.type === 'Income').reduce((sum, t) => {
+            const rate = t.oneOffRate !== undefined ? Number(t.oneOffRate) : 6.5;
+            return sum + (Number(t.amount) * (rate / 100));
+        }, 0);
         const expense = txns.filter(t => t.type === 'Expense' || t.type === 'Payroll').reduce((sum, t) => sum + Number(t.amount), 0);
         return { label: m.label, income, expense, profit: income - expense };
     });

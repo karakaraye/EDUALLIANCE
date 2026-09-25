@@ -14,6 +14,7 @@ export default function NewLoanPage() {
     const [principal, setPrincipal] = useState<number>(500000);
     const [rate, setRate] = useState<number>(4);
     const [duration, setDuration] = useState<number>(12);
+    const [oneOffRate, setOneOffRate] = useState<number>(6.5);
     const [disbursementDate, setDisbursementDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
     // Employee List for Selection
@@ -77,6 +78,11 @@ export default function NewLoanPage() {
             return;
         }
 
+        if (oneOffRate < 0) {
+            setErrorMessage('One-off fee percentage cannot be negative.');
+            return;
+        }
+
         setIsSubmitting(true);
 
         // Determine final Loan ID
@@ -93,7 +99,11 @@ export default function NewLoanPage() {
             durationMonths: duration,
             amountLeft: expectedTotalRepayment, // Initially, they owe full expected amount
             status: 'Active',
-            disburseDate: disbursementDate
+            disburseDate: disbursementDate,
+            oneOffRate: oneOffRate,
+            repayments: {
+                oneOffRate: oneOffRate
+            }
         };
 
         try {
@@ -245,7 +255,7 @@ export default function NewLoanPage() {
                                         className="w-full h-11 px-4 bg-main border border-border-subtle rounded-lg text-sm text-strong focus:border-primary focus:outline-none transition-colors" 
                                     />
                                 </div>
-                                <div className="col-span-3 grid grid-cols-2 gap-5 mt-2">
+                                <div className="col-span-3 grid grid-cols-1 md:grid-cols-3 gap-5 mt-2">
                                     <div className="flex flex-col gap-1.5">
                                         <label className="text-xs font-bold text-slate-400 ml-1">Annual Interest Rate (%) *</label>
                                         <input 
@@ -265,6 +275,18 @@ export default function NewLoanPage() {
                                             value={duration} 
                                             min={1}
                                             onChange={(e) => setDuration(Number(e.target.value))}
+                                            disabled={isSubmitting}
+                                            className="w-full h-11 px-4 bg-main border border-border-subtle rounded-lg text-sm text-strong focus:border-primary focus:outline-none transition-colors" 
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <label className="text-xs font-bold text-slate-400 ml-1">One-off Fee (%) *</label>
+                                        <input 
+                                            type="number" 
+                                            value={oneOffRate} 
+                                            min={0}
+                                            step={0.1}
+                                            onChange={(e) => setOneOffRate(Number(e.target.value))}
                                             disabled={isSubmitting}
                                             className="w-full h-11 px-4 bg-main border border-border-subtle rounded-lg text-sm text-strong focus:border-primary focus:outline-none transition-colors" 
                                         />
@@ -355,14 +377,14 @@ export default function NewLoanPage() {
                                     <span className="font-bold text-strong">{duration} Months</span>
                                 </div>
                                 <div className="flex justify-between text-xs">
-                                    <span className="text-slate-400">One-off Fee (6.5%)</span>
-                                    <span className="font-bold text-strong">{formatCurrency(principal * 0.065)}</span>
+                                    <span className="text-slate-400">One-off Fee ({oneOffRate}%)</span>
+                                    <span className="font-bold text-strong">{formatCurrency(principal * (oneOffRate / 100))}</span>
                                 </div>
                             </div>
 
                             <div className="mt-6 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-yellow-500 text-[10px] leading-relaxed flex gap-2">
                                 <span className="material-symbols-outlined text-[14px] shrink-0">info</span>
-                                This calculation includes a 6.5% processing fee which will be deducted from the initial disbursement.
+                                This calculation includes a {oneOffRate}% processing fee which will be deducted from the initial disbursement.
                             </div>
                         </div>
                     </div>

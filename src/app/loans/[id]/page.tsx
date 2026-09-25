@@ -55,6 +55,7 @@ export default function LoanDetailPage() {
     const duration = Number(loan.durationMonths) || 0;
     const amount = Number(loan.amount) || 0;
     const rate = Number(loan.rate) || 0;
+    const oneOffRate = loan.oneOffRate !== undefined ? Number(loan.oneOffRate) : (loan.repayments?.oneOffRate !== undefined ? Number(loan.repayments.oneOffRate) : 6.5);
     
     const interestEarned = amount * (rate / 100) * duration;
     const expectedTotalRepayment = amount + interestEarned;
@@ -180,8 +181,8 @@ export default function LoanDetailPage() {
                                 <span className="text-lg font-bold text-strong print:text-black">{duration} Months</span>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest print:text-black">One-off Fee (6.5%)</span>
-                                <span className="text-lg font-bold text-strong print:text-black">{formatCurrency(amount * 0.065)}</span>
+                                <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest print:text-black">One-off Fee ({oneOffRate}%)</span>
+                                <span className="text-lg font-bold text-strong print:text-black">{formatCurrency(amount * (oneOffRate / 100))}</span>
                             </div>
                             <div className="flex flex-col gap-1 md:col-span-2">
                                 <span className="text-[10px] font-black text-brand-teal uppercase tracking-widest print:text-slate-800">Exp. Total Repayment</span>

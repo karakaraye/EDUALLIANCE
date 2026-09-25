@@ -11,18 +11,24 @@ export async function GET() {
         });
 
         // Map to exact frontend shape
-        const formatted = loans.map(loan => ({
-            id: loan.id,
-            name: loan.name,
-            image: loan.avatar || `https://i.pravatar.cc/150?u=${Math.random()}`,
-            amount: loan.amount,
-            rate: loan.interestRate,
-            durationMonths: loan.durationMonths,
-            amountLeft: loan.amountLeft,
-            status: loan.status,
-            repayments: typeof loan.repayments === 'object' && loan.repayments !== null ? loan.repayments : {},
-            disburseDate: new Date(loan.disburseDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
-        }));
+        const formatted = loans.map(loan => {
+            const repaymentsObj = typeof loan.repayments === 'object' && loan.repayments !== null ? (loan.repayments as any) : {};
+            const oneOffRate = repaymentsObj.oneOffRate !== undefined ? Number(repaymentsObj.oneOffRate) : 6.5;
+
+            return {
+                id: loan.id,
+                name: loan.name,
+                image: loan.avatar || `https://i.pravatar.cc/150?u=${Math.random()}`,
+                amount: loan.amount,
+                rate: loan.interestRate,
+                durationMonths: loan.durationMonths,
+                amountLeft: loan.amountLeft,
+                status: loan.status,
+                repayments: repaymentsObj,
+                oneOffRate: oneOffRate,
+                disburseDate: new Date(loan.disburseDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
+            };
+        });
 
         return NextResponse.json(formatted);
     } catch (error: any) {
@@ -74,6 +80,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: `Loan ID "${loanId}" already exists. Please enter a different ID.` }, { status: 400 });
         }
 
+        const repaymentsData = typeof body.repayments === 'object' && body.repayments !== null ? { ...body.repayments } : {};
+        if (body.oneOffRate !== undefined) {
+            repaymentsData.oneOffRate = Number(body.oneOffRate);
+        }
+
         const created = await prisma.loan.create({
             data: {
                 id: loanId,
@@ -85,7 +96,7 @@ export async function POST(req: NextRequest) {
                 amountLeft: Number(body.amountLeft) || amount,
                 status: body.status || 'Active',
                 disburseDate: validDisburseDate,
-                repayments: body.repayments || {}
+                repayments: repaymentsData
             }
         });
 
@@ -111,6 +122,7 @@ export async function POST(req: NextRequest) {
             amountLeft: created.amountLeft,
             status: created.status,
             disburseDate: formattedDate,
+            oneOffRate: repaymentsData.oneOffRate !== undefined ? Number(repaymentsData.oneOffRate) : 6.5,
             repayments: created.repayments || {}
         };
 
@@ -127,7 +139,7 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
     try {
         const body = await req.json();
-        const { id, status, amountLeft, name, durationMonths, interestRate, repayments, amount } = body;
+        const { id, status, amountLeft, name, durationMonths, interestRate, repayments, amount, oneOffRate } = body;
 
         if (!id) {
             return NextResponse.json({ error: 'Loan ID is required' }, { status: 400 });
@@ -142,6 +154,12 @@ export async function PUT(req: NextRequest) {
         if (interestRate !== undefined) updateData.interestRate = Number(interestRate);
         if (repayments !== undefined) updateData.repayments = repayments;
         if (amount !== undefined) updateData.amount = Number(amount);
+
+        if (oneOffRate !== undefined) {
+            const currentRepayments = typeof updateData.repayments === 'object' && updateData.repayments !== null ? { ...updateData.repayments } : {};
+            currentRepayments.oneOffRate = Number(oneOffRate);
+            updateData.repayments = currentRepayments;
+        }
 
         const updated = await prisma.loan.update({
             where: { id: id },

@@ -248,7 +248,7 @@ export default function LoansPage() {
                                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">Client Name</th>
                                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">Disbursement Date</th>
                                 <th className="px-6 py-4 text-[10px] font-black text-brand-teal uppercase tracking-widest whitespace-nowrap">Loan Approved</th>
-                                <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">One-off Fee (6.5%)</th>
+                                <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">One-off Fee</th>
                                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">Interest Earned</th>
                                 <th className="px-6 py-4 text-[10px] font-black text-brand-teal uppercase tracking-widest whitespace-nowrap">Expected Total Repayment</th>
                                 <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest whitespace-nowrap">Actual Disbursement</th>
@@ -262,7 +262,8 @@ export default function LoansPage() {
                         <tbody className="divide-y divide-border-subtle">
                             {paginatedLoans.map((loan) => {
                                 const loanApproved = loan.amount;
-                                const oneOffFee = loanApproved * 0.065;
+                                const ratePct = loan.oneOffRate !== undefined ? Number(loan.oneOffRate) : (loan.repayments?.oneOffRate !== undefined ? Number(loan.repayments.oneOffRate) : 6.5);
+                                const oneOffFee = loanApproved * (ratePct / 100);
                                 const interestEarned = loanApproved * (loan.rate / 100) * loan.durationMonths;
                                 const expectedTotalRepayment = loanApproved + interestEarned;
                                 // Assuming the user meant "Actual Disbursement = Loan Approved" as requested initially, but we subtract fees if instructed otherwise. Sticking to actual matches the user's first prompt ("same as loan approved").
@@ -285,7 +286,12 @@ export default function LoansPage() {
                                         </td>
                                         <td className="px-6 py-4 text-sm font-medium text-slate-400 whitespace-nowrap">{loan.disburseDate}</td>
                                         <td className="px-6 py-4 text-sm font-black text-strong whitespace-nowrap">{formatCurrency(loanApproved)}</td>
-                                        <td className="px-6 py-4 text-xs font-medium text-slate-300 whitespace-nowrap">{formatCurrency(oneOffFee)}</td>
+                                        <td className="px-6 py-4 text-xs font-medium text-slate-300 whitespace-nowrap">
+                                            <div className="flex flex-col">
+                                                <span>{formatCurrency(oneOffFee)}</span>
+                                                <span className="text-[10px] text-slate-500">@{ratePct}%</span>
+                                            </div>
+                                        </td>
                                         <td className="px-6 py-4 text-xs font-medium text-slate-300 whitespace-nowrap">
                                             <div className="flex flex-col">
                                                 <span>{formatCurrency(interestEarned)}</span>

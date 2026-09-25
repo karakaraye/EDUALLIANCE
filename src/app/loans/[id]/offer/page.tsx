@@ -52,6 +52,7 @@ export default function OfferLetterPage() {
     const amount = Number(loan.amount) || 0;
     const rate = Number(loan.rate) || 0;
     const duration = Number(loan.durationMonths) || 0;
+    const oneOffRate = loan.oneOffRate !== undefined ? Number(loan.oneOffRate) : (loan.repayments?.oneOffRate !== undefined ? Number(loan.repayments.oneOffRate) : 6.5);
 
     return (
         <div className="min-h-screen bg-slate-100 py-12 px-4 print:bg-white print:p-0">
@@ -139,18 +140,27 @@ export default function OfferLetterPage() {
                         <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Interest Rate:</div>
                         <div className="p-2 border-r border-black font-bold">{rate}% Flat Per Month</div>
                     </div>
-                    <div className="grid grid-cols-[200px_1fr] border-b border-black">
-                        <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Management & Processing Fee:</div>
-                        <div className="p-2 border-r border-black">2.5% (One off Payment)</div>
-                    </div>
-                    <div className="grid grid-cols-[200px_1fr] border-b border-black">
-                        <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Insurance Premium:</div>
-                        <div className="p-2 border-r border-black">2% (One off Payment)</div>
-                    </div>
-                    <div className="grid grid-cols-[200px_1fr] border-b border-black">
-                        <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Credit Search and Legal Fee:</div>
-                        <div className="p-2 border-r border-black">2% (One off Payment)</div>
-                    </div>
+                    {oneOffRate === 6.5 ? (
+                        <>
+                            <div className="grid grid-cols-[200px_1fr] border-b border-black">
+                                <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Management & Processing Fee:</div>
+                                <div className="p-2 border-r border-black">2.5% (One off Payment)</div>
+                            </div>
+                            <div className="grid grid-cols-[200px_1fr] border-b border-black">
+                                <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Insurance Premium:</div>
+                                <div className="p-2 border-r border-black">2% (One off Payment)</div>
+                            </div>
+                            <div className="grid grid-cols-[200px_1fr] border-b border-black">
+                                <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Credit Search and Legal Fee:</div>
+                                <div className="p-2 border-r border-black">2% (One off Payment)</div>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="grid grid-cols-[200px_1fr] border-b border-black">
+                            <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">One-off Processing Fee:</div>
+                            <div className="p-2 border-r border-black font-bold">{oneOffRate}% (One off Payment)</div>
+                        </div>
+                    )}
                     <div className="grid grid-cols-[200px_1fr] border-b border-black">
                         <div className="p-2 border-r border-black font-bold bg-slate-50 print:bg-transparent">Repayment Source:</div>
                         <div className="p-2 border-r border-black">Proceeds from school</div>

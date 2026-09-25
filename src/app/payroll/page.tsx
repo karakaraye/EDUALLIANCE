@@ -269,6 +269,11 @@ export default function PayrollPage() {
                                         </Link>
                                     </div>
                                     <div className="flex items-center gap-3">
+                                        <Link href={`/payroll/${selectedRunDetails.id}/edit`}>
+                                            <button className="px-4 py-2 rounded-lg bg-primary/10 border border-primary/30 hover:bg-primary/20 text-primary text-xs font-bold transition-all flex items-center gap-1.5">
+                                                <span className="material-symbols-outlined text-[16px]">edit</span> Edit Payroll
+                                            </button>
+                                        </Link>
                                         {selectedRunDetails.status !== 'PAID' && (
                                             <>
                                                 <button
@@ -395,6 +400,14 @@ export default function PayrollPage() {
                                             >
                                                 <span className="material-symbols-outlined text-[18px]">visibility</span>
                                             </button>
+                                            <Link href={`/payroll/${run.id}/edit`}>
+                                                <button 
+                                                    className="text-slate-400 hover:text-brand-teal transition-colors p-1 rounded hover:bg-white/5" 
+                                                    title="Edit Payroll Batch"
+                                                >
+                                                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                                                </button>
+                                            </Link>
                                             <Link href={`/payroll/${run.id}/print`} target="_blank">
                                                 <button className="text-slate-400 hover:text-brand-teal transition-colors p-1 rounded hover:bg-white/5" title="Print Payroll Record">
                                                     <span className="material-symbols-outlined text-[18px]">print</span>
