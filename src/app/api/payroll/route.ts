@@ -49,16 +49,16 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Payroll month is required.' }, { status: 400 });
         }
 
-        let startOfMonth: Date, endOfMonth: Date;
-        if (month) {
-            const [year, m] = month.split('-');
-            startOfMonth = new Date(parseInt(year), parseInt(m) - 1, 1);
-            endOfMonth = new Date(parseInt(year), parseInt(m), 0);
-        } else {
-            const now = new Date();
-            startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-            endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        // Month bounds in UTC, the same as PUT /api/payroll/[id] and every reader.
+        // Local-time bounds shifted a batch into the previous month on a UTC+ server.
+        const [yearStr, monthStr] = String(month).split('-');
+        const y = parseInt(yearStr, 10);
+        const mon = parseInt(monthStr, 10);
+        if (isNaN(y) || isNaN(mon) || mon < 1 || mon > 12) {
+            return NextResponse.json({ error: 'Payroll month must be in YYYY-MM format.' }, { status: 400 });
         }
+        const startOfMonth = new Date(Date.UTC(y, mon - 1, 1));
+        const endOfMonth = new Date(Date.UTC(y, mon, 0, 23, 59, 59, 999));
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const totalNet = round2(employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0));
