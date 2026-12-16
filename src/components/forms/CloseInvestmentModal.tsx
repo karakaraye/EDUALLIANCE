@@ -92,7 +92,9 @@ export function CloseInvestmentModal({ isOpen, onClose, onSuccess, investor }: C
 
             let data = await res.json().catch(() => ({}));
 
-            if (!res.ok || !data.success) {
+            // Only fall back on a server error. A 4xx (not found, already closed)
+            // must be shown, not retried through a route that skips those checks.
+            if (res.status >= 500) {
                 // Fallback to PUT /api/investors if custom route failed
                 const fallbackRes = await fetch('/api/investors', {
                     method: 'PUT',

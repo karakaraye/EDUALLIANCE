@@ -9,10 +9,15 @@ export async function POST(
         const rawParams = await context.params;
         const body = await req.json().catch(() => ({}));
         
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const rawId = rawParams?.id || (context as any)?.params?.id || body?.id || '';
         const id = decodeURIComponent(String(rawId)).trim();
         
-        const { refundedAmount, refundDate, closureNotes, investorName: bodyName, displayId: bodyDisplayId } = body;
+        const { refundedAmount, refundDate, closureNotes } = body;
+
+        if (!id) {
+            return NextResponse.json({ error: 'Investor ID is required.' }, { status: 400 });
+        }
 
         if (refundedAmount === undefined || isNaN(Number(refundedAmount))) {
             return NextResponse.json({ error: 'Valid refund amount is required.' }, { status: 400 });
@@ -22,14 +27,12 @@ export async function POST(
             ? new Date(refundDate)
             : new Date();
 
+        // Match only on unique identifiers. Matching on name could close the wrong investor.
         const investor = await prisma.investor.findFirst({
             where: {
                 OR: [
                     { id: id },
-                    { displayId: id },
-                    ...(body.id ? [{ id: body.id }] : []),
-                    ...(bodyDisplayId ? [{ displayId: bodyDisplayId }] : []),
-                    ...(bodyName ? [{ name: bodyName }] : [])
+                    { displayId: id }
                 ]
             }
         });
@@ -38,20 +41,14 @@ export async function POST(
             return NextResponse.json({ error: 'Investor record not found in Supabase database' }, { status: 404 });
         }
 
+        // Closing twice would log a second refund expense
+        if (investor.status === 'CLOSED') {
+            return NextResponse.json({ error: 'This investment is already closed.' }, { status: 409 });
+        }
+
         const investorName = investor.name;
         const displayId = investor.displayId || investor.id.substring(0, 8).toUpperCase();
 
-        await prisma.investor.update({
-            where: { id: investor.id },
-            data: {
-                status: 'CLOSED',
-                refundedAmount: Number(refundedAmount),
-                refundDate: effectiveRefundDate,
-                closureNotes: closureNotes || undefined
-            }
-        });
-
-        // Auto-log Expense in Supabase for company records
         let adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
         if (!adminUser) adminUser = await prisma.user.findFirst();
         if (!adminUser) {
@@ -60,16 +57,36 @@ export async function POST(
             });
         }
 
-        await prisma.expense.create({
-            data: {
-                amount: Number(refundedAmount),
-                category: 'Investor Payout',
-                description: `Investment Return & Refund - ${investorName} (${displayId})`,
-                date: effectiveRefundDate,
-                status: 'APPROVED',
-                managerId: adminUser.id
-            }
+        // Close the investor and log the refund expense together. The status check
+        // in the update makes a concurrent second close fail instead of double-logging.
+        const closed = await prisma.$transaction(async (tx) => {
+            const result = await tx.investor.updateMany({
+                where: { id: investor.id, status: { not: 'CLOSED' } },
+                data: {
+                    status: 'CLOSED',
+                    refundedAmount: Number(refundedAmount),
+                    refundDate: effectiveRefundDate,
+                    closureNotes: closureNotes || undefined
+                }
+            });
+            if (result.count === 0) return false;
+
+            await tx.expense.create({
+                data: {
+                    amount: Number(refundedAmount),
+                    category: 'Investor Payout',
+                    description: `Investment Return & Refund - ${investorName} (${displayId})`,
+                    date: effectiveRefundDate,
+                    status: 'APPROVED',
+                    managerId: adminUser.id
+                }
+            });
+            return true;
         });
+
+        if (!closed) {
+            return NextResponse.json({ error: 'This investment is already closed.' }, { status: 409 });
+        }
 
         return NextResponse.json({ success: true });
     } catch (error: any) {
