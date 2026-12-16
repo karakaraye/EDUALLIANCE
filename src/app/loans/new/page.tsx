@@ -93,7 +93,6 @@ export default function NewLoanPage() {
         const newLoan = {
             id: finalLoanId,
             name: trimmedName,
-            image: `https://i.pravatar.cc/150?u=${Math.random()}`,
             amount: principal,
             rate: rate,
             durationMonths: duration,

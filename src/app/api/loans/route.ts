@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { calculateLoanStatus } from '@/utils/loan-utils';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -15,10 +16,11 @@ export async function GET() {
             const repaymentsObj = typeof loan.repayments === 'object' && loan.repayments !== null ? (loan.repayments as any) : {};
             const oneOffRate = repaymentsObj.oneOffRate !== undefined ? Number(repaymentsObj.oneOffRate) : 6.5;
 
-            return {
+            const base = {
                 id: loan.id,
                 name: loan.name,
-                image: loan.avatar || `https://i.pravatar.cc/150?u=${Math.random()}`,
+                // No random external placeholder: the UI shows initials when there is no image
+                image: loan.avatar || null,
                 amount: loan.amount,
                 rate: loan.interestRate,
                 durationMonths: loan.durationMonths,
@@ -28,7 +30,19 @@ export async function GET() {
                 oneOffRate: oneOffRate,
                 disburseDate: new Date(loan.disburseDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC' })
             };
+            // Status (Active / Overdue / Paid Full) is derived here on the server
+            // from the repayments and dates, instead of by each browser on load.
+            const status = calculateLoanStatus({ ...base, disburseDate: loan.disburseDate });
+            return { ...base, status };
         });
+
+        // Persist status changes once, server-side, so reports see the same status
+        const changed = formatted.filter((l, i) => l.status !== loans[i].status);
+        if (changed.length > 0) {
+            await prisma.$transaction(
+                changed.map(l => prisma.loan.update({ where: { id: l.id }, data: { status: l.status } }))
+            ).catch(err => console.error('Failed to persist loan statuses:', err));
+        }
 
         return NextResponse.json(formatted);
     } catch (error: any) {
@@ -89,7 +103,7 @@ export async function POST(req: NextRequest) {
             data: {
                 id: loanId,
                 name: borrowerName,
-                avatar: body.image || `https://i.pravatar.cc/150?u=${Math.random()}`,
+                avatar: body.image ? String(body.image) : null,
                 amount: amount,
                 interestRate: rate,
                 durationMonths: durationMonths,

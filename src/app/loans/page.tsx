@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { LoanRepaymentsModal } from '@/components/forms/LoanRepaymentsModal';
 import { EditLoanModal } from '@/components/forms/EditLoanModal';
-import { calculateLoanStatus } from '@/utils/loan-utils';
 
 export default function LoansPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,20 +35,8 @@ export default function LoansPage() {
                     setLoans(defaultLoans);
                     return;
                 }
-                const enriched = parsed.map((l: any) => {
-                    const status = calculateLoanStatus(l);
-                    if (l.status !== status) {
-                        // Persist dynamic status change to Postgres
-                        fetch('/api/loans', {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ id: l.id, status })
-                        }).catch(console.error);
-                    }
-                    return { ...l, status };
-                });
-                
-                setLoans(enriched);
+                // Status is computed and persisted by GET /api/loans
+                setLoans(parsed);
             })
             .catch(e => {
                 console.error("Failed to parse loans, resetting to default.", e);

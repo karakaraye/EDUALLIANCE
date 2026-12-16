@@ -50,7 +50,7 @@ export const EditLoanModal = ({ isOpen, onClose, loan, onSave }: EditLoanModalPr
             
             const newStatus = newAmountLeft === 0 ? 'Paid Full' : 'Active';
 
-            await fetch('/api/loans', {
+            const res = await fetch('/api/loans', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -63,11 +63,17 @@ export const EditLoanModal = ({ isOpen, onClose, loan, onSave }: EditLoanModalPr
                     status: newStatus
                 })
             });
+
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || `Save failed (HTTP ${res.status})`);
+            }
+
             onSave();
             onClose();
         } catch (e) {
             console.error("Failed to update loan", e);
-            alert("Admin Save Failed");
+            alert(`Admin Save Failed: ${e instanceof Error ? e.message : 'unknown error'}`);
         } finally {
             setIsSaving(false);
         }

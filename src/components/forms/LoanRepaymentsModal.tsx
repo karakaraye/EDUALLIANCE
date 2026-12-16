@@ -136,7 +136,7 @@ export const LoanRepaymentsModal = ({ isOpen, onClose, loans, onLoansUpdated }: 
             }
 
             // Sync with backend API
-            await fetch('/api/loans', {
+            const res = await fetch('/api/loans', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -147,6 +147,11 @@ export const LoanRepaymentsModal = ({ isOpen, onClose, loans, onLoansUpdated }: 
                 })
             });
 
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
             // mutate local object for instant UI update without waiting for parent refresh
             loan.repayments = newRepayments;
             loan.amountLeft = newAmountLeft;
@@ -156,6 +161,7 @@ export const LoanRepaymentsModal = ({ isOpen, onClose, loans, onLoansUpdated }: 
             if (onLoansUpdated) onLoansUpdated();
         } catch (e) {
             console.error("Failed to update payment amount:", e);
+            alert(`Payment was NOT saved: ${e instanceof Error ? e.message : 'unknown error'}`);
         }
     };
 

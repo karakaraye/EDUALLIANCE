@@ -159,10 +159,14 @@ export default function LoanDetailPage() {
                 <div className="bg-panel print:bg-transparent print:border-slate-300 border border-border-subtle rounded-2xl p-6 print:p-2 mb-2 print:mb-6">
                     <div className="flex flex-col md:flex-row gap-8 items-start">
                         {/* Avatar */}
-                        {loan.image && (
+                        {loan.image ? (
                             <div className="size-24 rounded-2xl bg-surface border border-border-subtle overflow-hidden shrink-0 print:border-slate-300">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={loan.image} alt={loan.name} className="w-full h-full object-cover" />
+                            </div>
+                        ) : (
+                            <div className="size-24 rounded-2xl bg-surface border border-border-subtle shrink-0 print:border-slate-300 flex items-center justify-center text-2xl font-black text-slate-400">
+                                {String(loan.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]?.toUpperCase()).join('') || '?'}
                             </div>
                         )}
                         
