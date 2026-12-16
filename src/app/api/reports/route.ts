@@ -102,8 +102,16 @@ export async function GET() {
                 const amount = Number(loan.amount) || 0;
                 const rate = Number(loan.interestRate || 0);
                 const duration = Number(loan.durationMonths || 12);
-                const expectedTotal = amount + (amount * (rate / 100) * duration);
+                const interestTotal = amount * (rate / 100) * duration;
+                const expectedTotal = amount + interestTotal;
+                // Share of each repayment that is interest rather than returned principal
+                const interestShare = expectedTotal > 0 ? interestTotal / expectedTotal : 0;
                 const disburseDateObj = safeParseDate(loan.disburseDate);
+                // One-off processing fee, deducted from the disbursement (default 6.5%)
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const storedRate = (loan.repayments as any)?.oneOffRate;
+                const oneOffRate = storedRate !== undefined && !isNaN(Number(storedRate)) ? Number(storedRate) : 6.5;
+                const feeIncome = amount * (oneOffRate / 100);
 
                 // Loan Disbursement Outflow
                 ledgerEntries.push({
@@ -114,6 +122,7 @@ export async function GET() {
                     category: 'Disbursement',
                     amount: amount,
                     expectedReturn: expectedTotal,
+                    feeIncome,
                     date: disburseDateObj.toISOString(),
                     status: loan.status || 'Active'
                 });
@@ -147,6 +156,7 @@ export async function GET() {
                                 description: `Loan Repayment from ${loan.name} (Installment #${monthNum})`,
                                 category: 'Loan Collection',
                                 amount: paidAmount,
+                                interestPortion: paidAmount * interestShare,
                                 date: safeParseDate(paymentDueDate).toISOString(),
                                 status: 'COMPLETED'
                             });

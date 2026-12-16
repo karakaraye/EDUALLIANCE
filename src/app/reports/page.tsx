@@ -10,6 +10,8 @@ type LedgerEntry = {
     category: string;
     amount: number;
     expectedReturn?: number;
+    feeIncome?: number;
+    interestPortion?: number;
     date: string;
     status: string;
 };
@@ -65,14 +67,17 @@ export default function ReportsPage() {
         let totalLoanDisbursed = 0;
         let totalExpectedLoanRevenue = 0;
         let totalIncomeCollected = 0;
+        let totalEarningsCollected = 0; // interest + one-off fees actually received
 
         filteredLedger.forEach(entry => {
             if (entry.type === 'Loan') {
                 totalLoanDisbursed += entry.amount;
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 totalExpectedLoanRevenue += (entry as any).expectedReturn || entry.amount;
+                totalEarningsCollected += entry.feeIncome || 0;
             } else if (entry.type === 'Income') {
                 totalIncomeCollected += entry.amount;
+                totalEarningsCollected += entry.interestPortion || 0;
             }
         });
 
@@ -83,7 +88,9 @@ export default function ReportsPage() {
         const totalFilteredInvestors = filteredLedger.filter(e => e.type === 'Investment').reduce((sum, e) => sum + e.amount, 0);
 
         const totalOperationalCosts = totalFilteredExpenses + totalFilteredPayroll;
-        const totalNetProfit = (totalIncomeCollected || totalExpectedLoanRevenue) - totalOperationalCosts;
+        // Principal repayments return capital and are not profit; only collected
+        // interest and fees count, with no fallback to projected revenue.
+        const totalNetProfit = totalEarningsCollected - totalOperationalCosts;
 
         return {
             filteredLedger,
@@ -184,7 +191,7 @@ export default function ReportsPage() {
                     </div>
 
                     <div className="bg-panel border border-border-subtle rounded-2xl p-6">
-                        <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest block mb-2">Net Profit Projection</span>
+                        <span className="text-[10px] font-black text-purple-400 uppercase tracking-widest block mb-2">Net Profit (Collected)</span>
                         <h3 className="text-3xl font-black text-strong">{loading ? '...' : formatCurrency(combinedData.totalNetProfit)}</h3>
                         <p className="text-xs text-slate-500 mt-2 flex items-center gap-1">
                             {combinedData.totalNetProfit >= 0 ? (
