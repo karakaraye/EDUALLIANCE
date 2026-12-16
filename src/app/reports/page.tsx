@@ -76,7 +76,9 @@ export default function ReportsPage() {
             }
         });
 
-        const totalFilteredExpenses = filteredLedger.filter(e => e.type === 'Expense').reduce((sum, e) => sum + e.amount, 0);
+        // REJECTED expenses were never paid. Payroll-category expenses are not in the
+        // ledger (salaries are listed as 'Payroll' rows instead).
+        const totalFilteredExpenses = filteredLedger.filter(e => e.type === 'Expense' && e.status !== 'REJECTED').reduce((sum, e) => sum + e.amount, 0);
         const totalFilteredPayroll = filteredLedger.filter(e => e.type === 'Payroll').reduce((sum, e) => sum + e.amount, 0);
         const totalFilteredInvestors = filteredLedger.filter(e => e.type === 'Investment').reduce((sum, e) => sum + e.amount, 0);
 

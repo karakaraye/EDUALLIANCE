@@ -25,6 +25,9 @@ export async function GET() {
         });
 
         dbExpenses.forEach(e => {
+            // Payroll batches are listed below from the Salary rows; the Payroll
+            // expense created for each batch would count the same money twice.
+            if (e.category === 'Payroll') return;
             const id = `EXP-${e.id.substring(0, 8).toUpperCase()}`;
             if (!seenIds.has(id)) {
                 seenIds.add(id);
@@ -157,7 +160,7 @@ export async function GET() {
         ledgerEntries.sort((a, b) => safeParseDate(b.date).getTime() - safeParseDate(a.date).getTime());
 
         // Calculate Summaries
-        const totalExpenses = ledgerEntries.filter(e => e.type === 'Expense').reduce((sum, e) => sum + e.amount, 0);
+        const totalExpenses = ledgerEntries.filter(e => e.type === 'Expense' && e.status !== 'REJECTED').reduce((sum, e) => sum + e.amount, 0);
         const totalPayroll = ledgerEntries.filter(e => e.type === 'Payroll').reduce((sum, e) => sum + e.amount, 0);
         const totalInvestorsPrincipal = ledgerEntries.filter(e => e.type === 'Investment').reduce((sum, e) => sum + e.amount, 0);
         

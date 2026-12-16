@@ -154,7 +154,7 @@ export default function DashboardPage() {
             const rate = t.oneOffRate !== undefined ? Number(t.oneOffRate) : 6.5;
             return sum + (Number(t.amount) * (rate / 100));
         }, 0);
-        const expense = txns.filter(t => t.type === 'Expense' || t.type === 'Payroll').reduce((sum, t) => sum + Number(t.amount), 0);
+        const expense = txns.filter(t => (t.type === 'Expense' && t.status !== 'REJECTED') || t.type === 'Payroll').reduce((sum, t) => sum + Number(t.amount), 0);
         return { label: m.label, income, expense, profit: income - expense };
     });
 
