@@ -15,39 +15,36 @@ export const DashboardLayout = ({ children }: { children: React.ReactNode }) => 
             localStorage.removeItem('edualliance_payroll');
         }
 
-        const role = localStorage.getItem('edualliance_role') || sessionStorage.getItem('edualliance_role');
-        if (!role) {
-            window.location.href = '/';
-            return;
-        }
+        // Access is enforced server-side by src/proxy.ts. Here we only read the
+        // signed-in role from the session (httpOnly cookie) for navigation and UI.
+        fetch('/api/auth/session', { cache: 'no-store' })
+            .then(res => (res.ok ? res.json() : null))
+            .then(session => {
+                const role: string | undefined = session?.role;
+                if (!role) {
+                    localStorage.removeItem('edualliance_role');
+                    sessionStorage.removeItem('edualliance_role');
+                    window.location.href = '/';
+                    return;
+                }
+                // Keep the UI's cached role in step with the session
+                localStorage.setItem('edualliance_role', role);
+                sessionStorage.setItem('edualliance_role', role);
 
-        const path = window.location.pathname;
+                const path = window.location.pathname;
+                const allowed =
+                    role === 'ADMIN' ||
+                    (role === 'LOANS' && path.startsWith('/loans')) ||
+                    (role === 'INVESTORS' && path.startsWith('/investors')) ||
+                    (role === 'FINANCE' && (path.startsWith('/expenses') || path.startsWith('/payroll')));
 
-        if (role === 'ADMIN') {
-            setAuthorized(true);
-        } else if (role === 'LOANS') {
-            if (path.startsWith('/loans') || path === '/loans') {
-                setAuthorized(true);
-            } else {
-                window.location.href = '/loans';
-            }
-        } else if (role === 'INVESTORS') {
-            if (path.startsWith('/investors') || path === '/investors') {
-                setAuthorized(true);
-            } else {
-                window.location.href = '/investors';
-            }
-        } else if (role === 'FINANCE') {
-            if (path.startsWith('/expenses') || path.startsWith('/payroll')) {
-                setAuthorized(true);
-            } else {
-                window.location.href = '/expenses';
-            }
-        } else {
-            localStorage.removeItem('edualliance_role');
-            sessionStorage.removeItem('edualliance_role');
-            window.location.href = '/';
-        }
+                if (allowed) {
+                    setAuthorized(true);
+                } else {
+                    window.location.href = session.home || '/';
+                }
+            })
+            .catch(() => { window.location.href = '/'; });
     }, []);
 
     if (!authorized) return null;

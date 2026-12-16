@@ -297,7 +297,9 @@ export const Navigation = () => {
                         style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuBmlfkXIUB8Aqf1awBccTMIhK_rES2fLtpZ1rMXh9UYdLj38CWKDvUvqkhEmtzCshdqpW2AjLYJgbTc_ILMTkIYUXoDQbeHDi1zWOOvg7JXBXpxbJISeheRc_EWz603tp0pFfJXKOkMgWuSnw5q8zUHQAlKVouccVnqLHTOk09hXIfQrkAVDiWTWKDGNcOg1wYM0rH0WkFKOpwxnO07PXcAyVjI0t6vF2Tj7xffhJ2UoNvxfjoDb_7__1G0guR9O3rBsTmz3D0ePOSw")' }}>
                     </div>
                     <button
-                        onClick={() => {
+                        onClick={async () => {
+                            // Clear the httpOnly session cookie on the server
+                            await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
                             localStorage.removeItem('edualliance_role');
                             sessionStorage.removeItem('edualliance_role');
                             window.location.href = '/?logout=true';

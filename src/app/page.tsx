@@ -9,46 +9,40 @@ export default function LoginPage() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-        // Auto-redirect if already authenticated and not explicitly logging out
-        const searchParams = new URLSearchParams(window.location.search);
-        const isLoggingOut = searchParams.get('logout') === 'true';
-        
-        if (isLoggingOut) {
-            localStorage.removeItem('edualliance_role');
-            sessionStorage.removeItem('edualliance_role');
-        } else {
-            const savedRole = localStorage.getItem('edualliance_role') || sessionStorage.getItem('edualliance_role');
-            if (savedRole === 'ADMIN') window.location.href = '/dashboard';
-            else if (savedRole === 'LOANS') window.location.href = '/loans';
-            else if (savedRole === 'INVESTORS') window.location.href = '/investors';
-            else if (savedRole === 'FINANCE') window.location.href = '/expenses';
-        }
+        // The proxy sends signed-in users to their home page, so reaching this page
+        // means there is no valid session: clear the UI's cached role.
+        localStorage.removeItem('edualliance_role');
+        sessionStorage.removeItem('edualliance_role');
     }, []);
 
-    const handleLogin = (role: string) => {
-        localStorage.setItem('edualliance_role', role);
-        sessionStorage.setItem('edualliance_role', role);
-        if (role === 'ADMIN') window.location.href = '/dashboard';
-        else if (role === 'LOANS') window.location.href = '/loans';
-        else if (role === 'INVESTORS') window.location.href = '/investors';
-        else if (role === 'FINANCE') window.location.href = '/expenses';
-    };
+    const [submitting, setSubmitting] = useState(false);
 
-    const handlePasswordSubmit = (e: React.FormEvent) => {
+    const handlePasswordSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
-        
-        const credentials: Record<string, string> = {
-            'ADMIN': 'admin123',
-            'LOANS': 'loans123',
-            'INVESTORS': 'investors123',
-            'FINANCE': 'finance123'
-        };
+        if (!selectedRole) return;
 
-        if (selectedRole && password === credentials[selectedRole]) {
-            handleLogin(selectedRole);
-        } else {
-            setError('Incorrect password. Please try again.');
+        setSubmitting(true);
+        try {
+            // Password is checked on the server, which sets an httpOnly session cookie
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: selectedRole, password })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setError(data.error || 'Incorrect password. Please try again.');
+                return;
+            }
+            // Cached for UI only (which buttons to show); access is enforced server-side
+            localStorage.setItem('edualliance_role', data.role);
+            sessionStorage.setItem('edualliance_role', data.role);
+            window.location.href = data.home || '/';
+        } catch {
+            setError('Could not reach the server. Please try again.');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -155,7 +149,8 @@ export default function LoginPage() {
 
                                     <button 
                                         type="submit"
-                                        className="w-full h-12 mt-2 bg-brand-gradient hover:opacity-90 text-strong font-bold rounded-lg transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                                        disabled={submitting}
+                                        className="disabled:opacity-60 w-full h-12 mt-2 bg-brand-gradient hover:opacity-90 text-strong font-bold rounded-lg transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
                                     >
                                         Authenticate <span className="material-symbols-outlined text-[18px]">lock_open</span>
                                     </button>
