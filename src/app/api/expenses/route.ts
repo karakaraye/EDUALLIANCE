@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { isPayrollExpenseFor, payrollMonthLabel } from '@/lib/payroll-expense';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -33,12 +34,16 @@ export async function GET() {
             });
 
             periods.forEach(p => {
-                const dateStr = new Date(p.endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+                const dateStr = payrollMonthLabel(p.endDate);
                 const descStr = `Monthly Payroll Batch - ${dateStr}`;
                 const totalNet = p.salaries.reduce((sum, s) => sum + s.netAmount, 0);
                 const status = p.salaries[0]?.status === 'PAID' ? 'APPROVED' : 'PENDING';
 
-                const alreadyLogged = formatted.some(e => e.desc === descStr || e.rawId === `pay-exp-${p.id}`);
+                // Skip batches whose Payroll expense is already listed (matched by period id)
+                const alreadyLogged = formatted.some(e =>
+                    e.rawId === `pay-exp-${p.id}` ||
+                    (e.category === 'Payroll' && isPayrollExpenseFor(String(e.desc), p.id, p.endDate))
+                );
                 if (!alreadyLogged) {
                     formatted.unshift({
                         id: p.id.substring(0, 8).toUpperCase(),

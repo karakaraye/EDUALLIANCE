@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { round2 } from '@/utils/payroll-utils';
+import { findPayrollExpense, payrollExpenseDescription } from '@/lib/payroll-expense';
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -122,7 +123,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         const endOfMonth = new Date(Date.UTC(y, mon, 0, 23, 59, 59, 999));
 
         const totalNet = round2(employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0));
-        const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
         // 1. Ensure all referenced users exist and profiles are updated
         for (const emp of employees) {
@@ -195,16 +195,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
             })
         ]);
 
-        // 4. Update associated expense if exists
-        const existingExpense = await prisma.expense.findFirst({
-            where: {
-                category: 'Payroll',
-                OR: [
-                    { description: { contains: id } },
-                    { date: { gte: startOfMonth, lte: endOfMonth } }
-                ]
-            }
-        });
+        // 4. Update the expense linked to this batch (matched by period id, never by date range)
+        const existingExpense = await findPayrollExpense(prisma, id, period.endDate);
 
         if (existingExpense) {
             await prisma.expense.update({
@@ -212,7 +204,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
                 data: {
                     amount: totalNet,
                     date: endOfMonth,
-                    description: `Monthly Payroll Batch - ${dateStr} [${id}]`
+                    description: payrollExpenseDescription(id, endOfMonth)
                 }
             }).catch(err => console.error("Failed to update expense record for payroll:", err));
         }
@@ -228,23 +220,20 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     try {
         const { id } = await params;
 
-        // Delete salaries associated with the period
-        await prisma.salary.deleteMany({
-            where: { periodId: id }
-        });
+        const period = await prisma.payrollPeriod.findUnique({ where: { id } });
+        if (!period) {
+            return NextResponse.json({ error: 'Payroll batch not found in Supabase database' }, { status: 404 });
+        }
 
-        // Delete period
-        await prisma.payrollPeriod.delete({
-            where: { id }
-        });
+        const linkedExpense = await findPayrollExpense(prisma, id, period.endDate);
 
-        // Also delete related expense if created
-        await prisma.expense.deleteMany({
-            where: {
-                category: 'Payroll',
-                description: { contains: id }
-            }
-        }).catch(() => { });
+        await prisma.$transaction([
+            // Delete salaries associated with the period, then the period itself
+            prisma.salary.deleteMany({ where: { periodId: id } }),
+            prisma.payrollPeriod.delete({ where: { id } }),
+            // And the Payroll expense logged for this batch
+            ...(linkedExpense ? [prisma.expense.delete({ where: { id: linkedExpense.id } })] : [])
+        ]);
 
         return NextResponse.json({ success: true });
     } catch (error: any) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { round2 } from '@/utils/payroll-utils';
+import { payrollExpenseDescription } from '@/lib/payroll-expense';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -61,47 +62,7 @@ export async function POST(req: NextRequest) {
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const totalNet = round2(employees.reduce((sum: number, emp: any) => sum + (Number(emp.breakdown?.net) || 0), 0));
-        const dateStr = endOfMonth.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-        // 1. Ensure all referenced users exist and profiles are updated
-        for (const emp of employees) {
-            const empId = String(emp.employeeId || '');
-            const allowancesList = emp.allowancesList || {};
-            const bankName = String(emp.bankName || '').trim();
-            const accountNumber = String(emp.accountNumber || '').trim();
-            const bankDetailsStr = bankName || accountNumber ? `${bankName} - ${accountNumber}` : null;
-            const basicSalary = round2(Number(emp.baseSalary) || 0);
-
-            if (empId) {
-                const existingUser = await prisma.user.findUnique({ where: { id: empId } });
-                if (!existingUser) {
-                    const empName = String(emp.employeeName || 'Employee');
-                    const dummyEmail = `${empName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}-${Date.now()}@edualliance.com`;
-                    await prisma.user.create({
-                        data: {
-                            id: empId,
-                            name: empName,
-                            email: dummyEmail,
-                            role: 'EMPLOYEE',
-                            basicSalary: basicSalary,
-                            allowances: allowancesList,
-                            bankDetails: bankDetailsStr
-                        }
-                    });
-                } else {
-                    await prisma.user.update({
-                        where: { id: empId },
-                        data: {
-                            basicSalary: basicSalary,
-                            allowances: allowancesList,
-                            bankDetails: bankDetailsStr || existingUser.bankDetails
-                        }
-                    });
-                }
-            }
-        }
-
-        // 2. Prepare salary data
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const salaryData = employees.map((emp: any) => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -117,36 +78,80 @@ export async function POST(req: NextRequest) {
             };
         });
 
-        // 3. Create PayrollPeriod in Supabase
-        const period = await prisma.payrollPeriod.create({
-            data: {
-                startDate: startOfMonth,
-                endDate: endOfMonth,
-                salaries: {
-                    create: salaryData
+        // All writes succeed or fail together, so a failure can't leave a
+        // payroll batch without its expense (or half-updated employee profiles).
+        const period = await prisma.$transaction(async (tx) => {
+            // 1. Ensure all referenced users exist and profiles are updated
+            for (const emp of employees) {
+                const empId = String(emp.employeeId || '');
+                const allowancesList = emp.allowancesList || {};
+                const bankName = String(emp.bankName || '').trim();
+                const accountNumber = String(emp.accountNumber || '').trim();
+                const bankDetailsStr = bankName || accountNumber ? `${bankName} - ${accountNumber}` : null;
+                const basicSalary = round2(Number(emp.baseSalary) || 0);
+
+                if (empId) {
+                    const existingUser = await tx.user.findUnique({ where: { id: empId } });
+                    if (!existingUser) {
+                        const empName = String(emp.employeeName || 'Employee');
+                        const dummyEmail = `${empName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()}-${Date.now()}@edualliance.com`;
+                        await tx.user.create({
+                            data: {
+                                id: empId,
+                                name: empName,
+                                email: dummyEmail,
+                                role: 'EMPLOYEE',
+                                basicSalary: basicSalary,
+                                allowances: allowancesList,
+                                bankDetails: bankDetailsStr
+                            }
+                        });
+                    } else {
+                        await tx.user.update({
+                            where: { id: empId },
+                            data: {
+                                basicSalary: basicSalary,
+                                allowances: allowancesList,
+                                bankDetails: bankDetailsStr || existingUser.bankDetails
+                            }
+                        });
+                    }
                 }
             }
-        });
 
-        // 4. Log Expense entry in Supabase
-        let adminUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
-        if (!adminUser) adminUser = await prisma.user.findFirst();
-        if (!adminUser) {
-            adminUser = await prisma.user.create({
-                data: { name: 'System Admin', email: 'admin@edualliance.com', role: 'ADMIN' }
+            // 2. Create PayrollPeriod with its salaries
+            const created = await tx.payrollPeriod.create({
+                data: {
+                    startDate: startOfMonth,
+                    endDate: endOfMonth,
+                    salaries: {
+                        create: salaryData
+                    }
+                }
             });
-        }
 
-        await prisma.expense.create({
-            data: {
-                amount: totalNet,
-                category: 'Payroll',
-                description: `Monthly Payroll Batch - ${dateStr}`,
-                date: endOfMonth,
-                status: 'PENDING',
-                managerId: adminUser.id
+            // 3. Log the Payroll expense, tagged with the period id
+            let adminUser = await tx.user.findFirst({ where: { role: 'ADMIN' } });
+            if (!adminUser) adminUser = await tx.user.findFirst();
+            if (!adminUser) {
+                adminUser = await tx.user.create({
+                    data: { name: 'System Admin', email: 'admin@edualliance.com', role: 'ADMIN' }
+                });
             }
-        }).catch(err => console.error("Failed to create expense record for payroll:", err));
+
+            await tx.expense.create({
+                data: {
+                    amount: totalNet,
+                    category: 'Payroll',
+                    description: payrollExpenseDescription(created.id, endOfMonth),
+                    date: endOfMonth,
+                    status: 'PENDING',
+                    managerId: adminUser.id
+                }
+            });
+
+            return created;
+        }, { timeout: 30000 });
 
         return NextResponse.json({ success: true, periodId: period.id });
     } catch (error: any) {
