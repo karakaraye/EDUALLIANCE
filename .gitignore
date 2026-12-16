@@ -37,3 +37,12 @@ yarn-error.log*
 
 # ignore unrelated project folder
 logistics-portal/
+
+# build / tooling output
+*.tsbuildinfo
+next-env.d.ts
+build_log.txt
+
+# stale local SQLite database (the app uses Postgres)
+prisma/*.db
+prisma/*.db-journal

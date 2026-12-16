@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const srcDir = path.join(__dirname, 'src');
+// One-off theme migration script (already applied). Run from the repo root.
+const srcDir = path.join(__dirname, '..', 'src');
 
 const replacements = [
     { from: /bg-\[#0a0c10\]/g, to: 'bg-main' },
