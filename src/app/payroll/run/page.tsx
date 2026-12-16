@@ -65,17 +65,14 @@ export default function RunPayrollPage() {
         setEditingEmployee(null);
     };
 
-    const handleRemoveEmployee = async (index: number) => {
+    const handleRemoveEmployee = (index: number) => {
         const empToRemove = employees[index];
-        if (empToRemove && !window.confirm(`Are you sure you want to delete ${empToRemove.employeeName} from the roster?`)) {
+        if (empToRemove && !window.confirm(`Remove ${empToRemove.employeeName} from this month's roster?`)) {
             return;
         }
 
-        const updated = employees.filter((_, i) => i !== index);
-        setEmployees(updated);
-        if (empToRemove?.employeeId) {
-            await fetch(`/api/employees?id=${empToRemove.employeeId}`, { method: 'DELETE' }).catch(() => {});
-        }
+        // Only drops them from this run; the employee record itself is kept.
+        setEmployees(employees.filter((_, i) => i !== index));
     };
 
     const handleFinalize = async () => {

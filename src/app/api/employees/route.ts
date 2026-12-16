@@ -160,11 +160,26 @@ export async function DELETE(req: Request) {
         const id = searchParams.get('id');
         if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
 
+        // Salary rows reference the employee, so deleting them would hit the FK
+        // constraint (and destroy payroll history). Say so clearly instead.
+        const salaryCount = await prisma.salary.count({ where: { employeeId: id } });
+        if (salaryCount > 0) {
+            return NextResponse.json({
+                error: `This employee has ${salaryCount} salary record(s) in payroll history and cannot be deleted.`
+            }, { status: 409 });
+        }
+
         await prisma.user.delete({ where: { id } });
 
         return NextResponse.json({ success: true });
     } catch (error: any) {
         console.error('DELETE /api/employees error:', error);
+        if (error?.code === 'P2003') {
+            return NextResponse.json({ error: 'This employee is referenced by other records and cannot be deleted.' }, { status: 409 });
+        }
+        if (error?.code === 'P2025') {
+            return NextResponse.json({ error: 'Employee not found.' }, { status: 404 });
+        }
         return NextResponse.json({ error: error?.message || 'Failed to delete employee from Supabase' }, { status: 500 });
     }
 }
