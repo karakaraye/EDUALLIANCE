@@ -73,6 +73,9 @@ export async function POST(req: NextRequest) {
                 allowances: round2(Number(allowancesTotal) || 0),
                 grossAmount: round2(Number(emp.breakdown?.gross) || 0),
                 deductions: round2(Number(emp.breakdown?.totalDeductions) || 0),
+                pension: round2(Number(emp.breakdown?.pension ?? emp.pensionAmount) || 0),
+                paye: round2(Number(emp.breakdown?.paye ?? emp.payeAmount) || 0),
+                allowanceDetails: emp.allowancesList && typeof emp.allowancesList === 'object' ? emp.allowancesList : undefined,
                 netAmount: round2(Number(emp.breakdown?.net) || 0),
                 status: 'PENDING' as const
             };

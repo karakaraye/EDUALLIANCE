@@ -68,8 +68,13 @@ model Salary {
   period      PayrollPeriod @relation(fields: [periodId], references: [id])
   basicSalary Float
   allowances  Float       @default(0)
+  // Per-item allowance split at the time this salary was run (housing, transport, ...)
+  allowanceDetails Json?
   grossAmount Float
   deductions  Float
+  // Manually entered deduction split; deductions = pension + paye
+  pension     Float       @default(0)
+  paye        Float       @default(0)
   netAmount   Float
   status      PayrollStatus @default(PENDING)
   createdAt   DateTime @default(now())

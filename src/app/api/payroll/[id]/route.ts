@@ -23,20 +23,31 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         }
 
         const details = period.salaries.map(s => {
-            let allowancesObj: any = { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
-            if (s.employee?.allowances) {
+            const emptyAllowances = { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const parseAllowances = (raw: any): Record<string, number> | null => {
                 try {
-                    const parsed = typeof s.employee.allowances === 'string'
-                        ? JSON.parse(s.employee.allowances)
-                        : s.employee.allowances;
-                    if (typeof parsed === 'object' && parsed !== null) {
-                        allowancesObj = { ...allowancesObj, ...parsed };
-                    }
+                    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : null;
                 } catch {
-                    allowancesObj = { housing: 0, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
+                    return null;
                 }
+            };
+            const sumAllowances = (obj: Record<string, number>) =>
+                round2(Object.values(obj).reduce((a, b) => a + (Number(b) || 0), 0));
+
+            // Use what was stored with this salary, not the employee's current profile,
+            // which may have changed since the batch was run.
+            let allowancesObj: Record<string, number> = { ...emptyAllowances };
+            const stored = parseAllowances(s.allowanceDetails);
+            const profile = parseAllowances(s.employee?.allowances);
+            if (stored) {
+                allowancesObj = { ...emptyAllowances, ...stored };
+            } else if (profile && sumAllowances(profile) === round2(s.allowances)) {
+                // Older rows have only the total; the profile split is used only when it still adds up to it
+                allowancesObj = { ...emptyAllowances, ...profile };
             } else if (s.allowances > 0) {
-                allowancesObj = { housing: s.allowances, transport: 0, lunch: 0, wardrobe: 0, education: 0 };
+                allowancesObj = { ...emptyAllowances, housing: s.allowances };
             }
 
             let bankName = 'Bank';
@@ -51,8 +62,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
                 }
             }
 
-            const pension = round2(s.deductions > 0 ? (s.basicSalary * 0.08) : 0);
-            const paye = round2(Math.max(0, s.deductions - pension));
+            // Pension and PAYE are entered manually and stored per salary.
+            // Rows saved before the split was stored have both at 0; for those the
+            // whole deduction is shown as PAYE rather than guessing a pension rate.
+            const hasStoredSplit = s.pension > 0 || s.paye > 0 || s.deductions === 0;
+            const pension = hasStoredSplit ? round2(s.pension) : 0;
+            const paye = hasStoredSplit ? round2(s.paye) : round2(s.deductions);
 
             return {
                 salaryId: s.id,
@@ -173,6 +188,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
                 allowances: round2(Number(allowancesTotal) || 0),
                 grossAmount: round2(Number(emp.breakdown?.gross) || 0),
                 deductions: round2(Number(emp.breakdown?.totalDeductions) || 0),
+                pension: round2(Number(emp.breakdown?.pension ?? emp.pensionAmount) || 0),
+                paye: round2(Number(emp.breakdown?.paye ?? emp.payeAmount) || 0),
+                allowanceDetails: emp.allowancesList && typeof emp.allowancesList === 'object' ? emp.allowancesList : undefined,
                 netAmount: round2(Number(emp.breakdown?.net) || 0),
                 status: currentStatus
             };
