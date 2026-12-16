@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { investorMonthlyProfit, investorPaymentDescription, investorTenor, isInvestorPaymentPaid } from '@/utils/investor-utils';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface InvestorRepaymentsModalProps {
@@ -45,28 +46,30 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
         const payouts: any[] = [];
 
             investors.forEach(inv => {
+                // Closed investments are settled through the close/refund flow
+                if (inv.status === 'CLOSED') return;
+
                 const dateVal = inv.rawDate || inv.dateInvested;
                 const parsedTimestamp = Date.parse(String(dateVal));
                 const startDate = !isNaN(parsedTimestamp) ? new Date(parsedTimestamp) : new Date();
-                const principal = Number(inv.amountInvested);
-                const rate = Number(inv.interestRate);
-                
-                const monthlyProfit = principal * (rate / 100);
+                const tenor = investorTenor(inv);
+                const monthlyProfit = investorMonthlyProfit(inv);
 
-                for (let i = 1; i <= 12; i++) {
+                for (let i = 1; i <= tenor; i++) {
                     const dueDate = new Date(startDate.getFullYear(), startDate.getMonth() + i, startDate.getDate());
 
                     if (dueDate.getFullYear() === targetYear && dueDate.getMonth() === targetMonthIndex) {
-                        // Monthly payout: only profit for 1-11, principal + profit for 12.
-                        const currentPayout = (i === 12) ? (principal + monthlyProfit) : monthlyProfit;
-
+                        // Monthly payout is profit only. Principal is returned once, when the
+                        // investment is closed (which logs the refund expense).
                         payouts.push({
                             id: `${inv.id}-${i}`,
+                            investor: inv,
                             investorName: inv.name,
                             paymentNumber: i,
+                            totalPayments: tenor,
                             dueDate: dueDate,
                             dayOfMonth: dueDate.getDate(),
-                            amount: currentPayout,
+                            amount: monthlyProfit,
                             originalId: inv.displayId || inv.id
                         });
                     }
@@ -83,12 +86,10 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
         return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount);
     };
 
-    const getPaymentDesc = (payout: any) => `Investor Payout - ${payout.investorName} (Payment ${payout.paymentNumber}/12, ${selectedMonth})`;
-
-    const isPaid = (payout: any) => {
-        const desc = getPaymentDesc(payout);
-        return expenses.some(exp => exp.desc === desc && exp.category === 'Investor Payout');
-    };
+    // Paid status is keyed on investor id + payment number (a tag in the
+    // description), so renaming an investor doesn't un-pay their payments.
+    const getPaymentDesc = (payout: any) => investorPaymentDescription(payout.investor, payout.paymentNumber, selectedMonth);
+    const isPaid = (payout: any) => isInvestorPaymentPaid(expenses, payout.investor, payout.paymentNumber, selectedMonth);
 
     const handleMarkPaid = async (payout: any) => {
         setProcessingId(payout.id);
@@ -175,7 +176,7 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
                                         <tr>
                                             <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest w-[60px]">Date</th>
                                             <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Investor</th>
-                                            <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Payment # (of 12)</th>
+                                            <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-center">Payment #</th>
                                             <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right">Amount Required</th>
                                             <th className="px-5 py-3 text-[10px] font-black text-slate-500 uppercase tracking-widest text-right w-[140px]">Actions</th>
                                         </tr>
@@ -194,7 +195,7 @@ export const InvestorRepaymentsModal = ({ isOpen, onClose, investors }: Investor
                                                 </td>
                                                 <td className="px-5 py-4 text-center">
                                                     <span className="text-xs font-bold text-slate-300 bg-surface px-2 py-1 rounded-md border border-border-subtle">
-                                                        {payout.paymentNumber} / 12
+                                                        {payout.paymentNumber} / {payout.totalPayments}
                                                     </span>
                                                 </td>
                                                 <td className="px-5 py-4 text-right">

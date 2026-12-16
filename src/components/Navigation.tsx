@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { investorMonthlyProfit, investorTenor, isInvestorPaymentPaid } from '@/utils/investor-utils';
 
 export const Navigation = () => {
     const pathname = usePathname();
@@ -95,24 +96,21 @@ export const Navigation = () => {
             if (Array.isArray(investorsRes)) {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 investorsRes.forEach((inv: any) => {
-                    if (inv.status !== 'Active') return;
-                    const startRawDate = new Date(inv.dateInvested);
-                    const principal = Number(inv.amountInvested);
-                    const rate = Number(inv.interestRate);
-                    const monthlyProfit = principal * (rate / 100);
+                    // Stored status is 'ACTIVE'/'CLOSED'; closed investments are settled by the refund
+                    if (inv.status === 'CLOSED') return;
+                    const startRawDate = new Date(inv.rawDate || inv.dateInvested);
+                    const tenor = investorTenor(inv);
+                    // Profit only; principal is returned once, when the investment is closed
+                    const currentPayout = investorMonthlyProfit(inv);
 
-                    for (let i = 1; i <= 12; i++) {
+                    for (let i = 1; i <= tenor; i++) {
                         const dueDate = new Date(startRawDate.getFullYear(), startRawDate.getMonth() + i, startRawDate.getDate());
                         dueDate.setHours(0, 0, 0, 0);
 
                         if (dueDate >= today && dueDate <= limitDate) {
-                            // Monthly payout: only profit for 1-11, principal + profit for 12.
-                            const currentPayout = (i === 12) ? (principal + monthlyProfit) : monthlyProfit;
-
-                            // Check if payout exists in Expenses
-                            const monthStr = dueDate.toISOString().slice(0, 7);
-                            const paymentDesc = `Investor Payout - ${inv.name} (Payment ${i}/12, ${monthStr})`;
-                            const isPaid = expensesRes.some((exp: any) => exp.desc === paymentDesc && exp.category === 'Investor Payout');
+                            // Check if payout exists in Expenses (keyed on investor id + payment number)
+                            const monthStr = `${dueDate.getFullYear()}-${String(dueDate.getMonth() + 1).padStart(2, '0')}`;
+                            const isPaid = Array.isArray(expensesRes) && isInvestorPaymentPaid(expensesRes, inv, i, monthStr);
 
                             if (!isPaid) {
                                 alerts.push({

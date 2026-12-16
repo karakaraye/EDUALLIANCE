@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { ExpenseModal } from '@/components/forms/ExpenseModal';
+import { investorMonthlyProfit, investorTenor } from '@/utils/investor-utils';
 
 export default function ExpensesPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -110,14 +111,16 @@ export default function ExpensesPage() {
 
         let investorSum = 0;
         investors.forEach(inv => {
+            // Same schedule as InvestorRepaymentsModal: profit only, over the tenor;
+            // principal is returned when the investment is closed.
+            if (inv.status === 'CLOSED') return;
             const startDate = new Date(inv.rawDate);
             if (isNaN(startDate.getTime())) return;
             
-            const amount = Number(inv.amountInvested);
-            const rate = Number(inv.interestRate);
-            const monthlyPayment = (amount / 12) + (amount * (rate / 100));
+            const tenor = investorTenor(inv);
+            const monthlyPayment = investorMonthlyProfit(inv);
 
-            for (let i = 1; i <= 12; i++) {
+            for (let i = 1; i <= tenor; i++) {
                 const dueDate = new Date(startDate.getFullYear(), startDate.getMonth() + i, startDate.getDate());
                 if (dueDate.getFullYear() === currentYear && dueDate.getMonth() === currentMonth) {
                     investorSum += monthlyPayment;

@@ -177,8 +177,9 @@ export async function GET() {
         // Calculate expected returns on active investments
         const totalInvestorsPayout = dbInvestors.filter(i => i.status !== 'CLOSED').reduce((sum, inv) => {
             const amount = Number(inv.amountInvested) || 0;
-            const rate = Number(inv.interestRate || 5);
-            return sum + amount + (12 * amount * (rate / 100));
+            const rate = Number(inv.interestRate) || 0; // a 0% rate stays 0%
+            const tenor = inv.tenorMonths > 0 ? inv.tenorMonths : 12;
+            return sum + amount + (tenor * amount * (rate / 100));
         }, 0);
 
         return NextResponse.json({
