@@ -156,7 +156,17 @@ export async function PUT(req: NextRequest) {
         if (amount !== undefined) updateData.amount = Number(amount);
 
         if (oneOffRate !== undefined) {
-            const currentRepayments = typeof updateData.repayments === 'object' && updateData.repayments !== null ? { ...updateData.repayments } : {};
+            // Merge into the repayments being written, or into the loan's stored
+            // repayments when none were sent, so recorded installments are kept.
+            let baseRepayments = updateData.repayments;
+            if (baseRepayments === undefined) {
+                const existing = await prisma.loan.findUnique({ where: { id }, select: { repayments: true } });
+                if (!existing) {
+                    return NextResponse.json({ error: 'Loan not found' }, { status: 404 });
+                }
+                baseRepayments = existing.repayments;
+            }
+            const currentRepayments = typeof baseRepayments === 'object' && baseRepayments !== null && !Array.isArray(baseRepayments) ? { ...baseRepayments } : {};
             currentRepayments.oneOffRate = Number(oneOffRate);
             updateData.repayments = currentRepayments;
         }
