@@ -84,13 +84,13 @@ export function CloseInvestmentModal({ isOpen, onClose, onSuccess, investor }: C
                 closureNotes
             };
 
-            let res = await fetch(`/api/investors/${targetId}/close`, {
+            const res = await fetch(`/api/investors/${targetId}/close`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
-            let data = await res.json().catch(() => ({}));
+            const data = await res.json().catch(() => ({}));
 
             // Only fall back on a server error. A 4xx (not found, already closed)
             // must be shown, not retried through a route that skips those checks.

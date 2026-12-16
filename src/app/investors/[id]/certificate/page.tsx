@@ -232,7 +232,7 @@ export default function InvestmentCertificatePage() {
             {/* Print Instructions */}
             <div className="mt-8 max-w-[850px] w-full p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl text-blue-400 text-xs font-bold flex items-center gap-3 print:hidden">
                 <span className="material-symbols-outlined">info</span>
-                For the best result, ensure "Background Graphics" is enabled in your browser's print settings.
+                For the best result, ensure &quot;Background Graphics&quot; is enabled in your browser&apos;s print settings.
             </div>
         </div>
     );

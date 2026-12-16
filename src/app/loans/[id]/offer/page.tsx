@@ -173,7 +173,7 @@ export default function OfferLetterPage() {
                     <p className="font-bold underline mb-3 uppercase">Conditions Precedent to Disbursement</p>
                     <ul className="list-disc pl-6 space-y-2 text-[12px]">
                         <li>Accepted Offer Letter signed by authorized signatories of the Borrower.</li>
-                        <li>Key Man Insurance Policy (Credit Life Assurance Policy) must be undertaken by the Proprietor/Director of the school noting Edualliance Limited as "First Loss Payee".</li>
+                        <li>Key Man Insurance Policy (Credit Life Assurance Policy) must be undertaken by the Proprietor/Director of the school noting Edualliance Limited as &quot;First Loss Payee&quot;.</li>
                         <li>The Borrower (School) shall present the required number of signed Cheque Leaves in the name of the School.</li>
                         <li>Third party Guarantee with the required number of signed Cheque Leaves in the name of the School (where applicable).</li>
                         <li>A satisfactory visitation report to obtain all relevant information about the School for the purpose of KYC (Know Your Customer).</li>
@@ -184,8 +184,8 @@ export default function OfferLetterPage() {
                     <p className="font-bold underline mb-3 uppercase">Other Condition</p>
                     <ul className="list-disc pl-6 space-y-2 text-[12px]">
                         <li>A late repayment fee of 5% on the outstanding installment will be charged as default fee after the due date of loan repayment. Our recovery team shall visit the borrower after two (2) working days if the stipulated installment (both outstanding loan amount and default fee) is not paid.</li>
-                        <li>The Borrower hereby, acknowledges and gives consent that after one (1) month, upon the expiration of the loan tenor, Edualliance Limited shall take over the management of the Borrower's Business to receive proceeds from the Borrower's Business until the Lender recoups the principal amount, interest and default fee.</li>
-                        <li>The Borrower hereby, grants an authority/right to Edualliance Limited to sale any of the Borrower's assets for the purpose of loan recovery after one (1) month of default.</li>
+                        <li>The Borrower hereby, acknowledges and gives consent that after one (1) month, upon the expiration of the loan tenor, Edualliance Limited shall take over the management of the Borrower&apos;s Business to receive proceeds from the Borrower&apos;s Business until the Lender recoups the principal amount, interest and default fee.</li>
+                        <li>The Borrower hereby, grants an authority/right to Edualliance Limited to sale any of the Borrower&apos;s assets for the purpose of loan recovery after one (1) month of default.</li>
                         <li>Upon subsequent defaults, Edualliance Limited shall take all necessary legal actions against the borrower in order to recoup the loan principal, interests and default fees.</li>
                         <li>In accepting this offer, we hereby confirm that the interest rates and charges stated herein were negotiated and mutually agreed with the Lender. Execution of this offer letter therefore conveys our consent to the application of these interest rates and charges.</li>
                         <li>Full installment must be paid in an event of paying the due/current installment, in addition with other subsequent installment(s) while the loan is still running.</li>
